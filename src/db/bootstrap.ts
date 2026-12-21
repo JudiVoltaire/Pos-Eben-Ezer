@@ -23,7 +23,7 @@ export interface ToppingSeed {
   precio: number;
 }
 
-export const CATALOGO_VERSION = "ebenezer_menu_v2_precios_provisionales";
+export const CATALOGO_VERSION = "ebenezer_menu_v3_cafeteria_almuerzos";
 
 // PIN de 4 dígitos de todos los usuarios (fijo, sin edición desde la app por ahora)
 export const PIN_GENERAL = "2410";
@@ -44,6 +44,9 @@ export const PRECIOS_PROVISIONALES: Record<string, number> = {
   "prod-eb-46": 40, "prod-eb-47": 80, "prod-eb-48": 10, "prod-eb-49": 15,
   "prod-eb-50": 20, "prod-eb-51": 35, "prod-eb-52": 30, "prod-eb-53": 45, "prod-eb-54": 45,
   "prod-eb-55": 20, "prod-eb-56": 15, "prod-eb-57": 25, "prod-eb-58": 25,
+  // Almuerzos de prueba: Sopas y Segundos
+  "prod-eb-59": 18, "prod-eb-60": 20, "prod-eb-61": 16, "prod-eb-62": 16,
+  "prod-eb-63": 28, "prod-eb-64": 30, "prod-eb-65": 35, "prod-eb-66": 38,
   "top-eb-1": 5, "top-eb-2": 8, "top-eb-3": 6, "top-eb-4": 5,
 };
 
@@ -54,6 +57,9 @@ export const EBEN_EZER_CATEGORIAS: CategoriaSeed[] = [
   { id: "cat-eb-frias", nombre: "Bebidas Frías", colorSemantica: "green", icono: "GlassWater", orden: 4 },
   { id: "cat-eb-artesanias", nombre: "Artesanías", colorSemantica: "purple", icono: "Sparkles", orden: 5 },
   { id: "cat-eb-casa", nombre: "Productos de la Casa", colorSemantica: "teal", icono: "Package", orden: 6 },
+  // Caja Almuerzos (subpestañas Sopas y Segundos)
+  { id: "cat-eb-sopas", nombre: "Sopas", colorSemantica: "amber", icono: "Soup", orden: 7 },
+  { id: "cat-eb-segundos", nombre: "Segundos", colorSemantica: "rose", icono: "UtensilsCrossed", orden: 8 },
 ];
 
 export const EBEN_EZER_PRODUCTOS: ProductoSeed[] = [
@@ -126,6 +132,18 @@ export const EBEN_EZER_PRODUCTOS: ProductoSeed[] = [
   { id: "prod-eb-56", categoriaId: "cat-eb-casa", codigoCorto: "#56", nombre: "Snacks Naturales", precioBase: 0, esFavoritoFlash: false },
   { id: "prod-eb-57", categoriaId: "cat-eb-casa", codigoCorto: "#57", nombre: "Chocolate de Cururu", precioBase: 0, esFavoritoFlash: false },
   { id: "prod-eb-58", categoriaId: "cat-eb-casa", codigoCorto: "#58", nombre: "Ambientador de Eucalipto", precioBase: 0, esFavoritoFlash: false },
+
+  // 7. ALMUERZOS — SOPAS (productos de prueba)
+  { id: "prod-eb-59", categoriaId: "cat-eb-sopas", codigoCorto: "#59", nombre: "Sopa de Maní", precioBase: 0, esFavoritoFlash: true },
+  { id: "prod-eb-60", categoriaId: "cat-eb-sopas", codigoCorto: "#60", nombre: "Chairo Paceño", precioBase: 0, esFavoritoFlash: false },
+  { id: "prod-eb-61", categoriaId: "cat-eb-sopas", codigoCorto: "#61", nombre: "Caldo de Pollo Casero", precioBase: 0, esFavoritoFlash: false },
+  { id: "prod-eb-62", categoriaId: "cat-eb-sopas", codigoCorto: "#62", nombre: "Crema de Verduras", precioBase: 0, esFavoritoFlash: false },
+
+  // 8. ALMUERZOS — SEGUNDOS (productos de prueba)
+  { id: "prod-eb-63", categoriaId: "cat-eb-segundos", codigoCorto: "#63", nombre: "Milanesa de Pollo", precioBase: 0, esFavoritoFlash: true },
+  { id: "prod-eb-64", categoriaId: "cat-eb-segundos", codigoCorto: "#64", nombre: "Pollo a la Plancha", precioBase: 0, esFavoritoFlash: true },
+  { id: "prod-eb-65", categoriaId: "cat-eb-segundos", codigoCorto: "#65", nombre: "Bife a la Criolla", precioBase: 0, esFavoritoFlash: false },
+  { id: "prod-eb-66", categoriaId: "cat-eb-segundos", codigoCorto: "#66", nombre: "Almuerzo Completo (Sopa + Segundo)", precioBase: 0, esFavoritoFlash: false },
 ];
 
 export const EBEN_EZER_TOPPINGS: ToppingSeed[] = [

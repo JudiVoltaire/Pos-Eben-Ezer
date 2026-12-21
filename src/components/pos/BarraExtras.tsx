@@ -52,7 +52,7 @@ export function BarraExtras({
           <span>Toca una línea del ticket para notas de bistró o adicionales</span>
         </div>
         <span className="hidden md:inline font-mono text-[10px] text-slate-500 font-medium">
-          / PLU · F2 Cobrar · F4 Historial · F6 Espera
+          / PLU · F2 Cobrar · F4 Historial · F6 Espera · F8 Almuerzos
         </span>
       </div>
     );

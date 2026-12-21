@@ -13,7 +13,11 @@ import {
   GlassWater,
   Sparkles,
   Package,
+  Soup,
+  UtensilsCrossed,
 } from "lucide-react";
+
+const ALMUERZOS_CAT_IDS = new Set(["cat-eb-sopas", "cat-eb-segundos"]);
 import { BarraExtras } from "./BarraExtras";
 import { Categoria, Producto, TicketLine, ToppingFijo, parseSupermarketQuery } from "./types";
 
@@ -54,6 +58,7 @@ export function CatalogoFlash({
   onEditPrecioProducto,
   onOpenCartaExtras,
 }: CatalogoFlashProps) {
+  const [areaActiva, setAreaActiva] = useState<"CAFETERIA" | "ALMUERZOS">("CAFETERIA");
   const [filtroTab, setFiltroTab] = useState<string>("TODOS");
   const [busqueda, setBusqueda] = useState("");
   const [flashId, setFlashId] = useState<string | null>(null);
@@ -70,6 +75,11 @@ export function CatalogoFlash({
       if (e.key === "/" && !isInput) {
         e.preventDefault();
         searchInputRef.current?.focus();
+      } else if (e.key === "F8") {
+        e.preventDefault();
+        setAreaActiva((prev) => (prev === "CAFETERIA" ? "ALMUERZOS" : "CAFETERIA"));
+        setFiltroTab("TODOS");
+        setBusqueda("");
       }
     };
     window.addEventListener("keydown", handleKeyDown);
@@ -86,15 +96,44 @@ export function CatalogoFlash({
 
   const catMap = useMemo(() => new Map(categorias.map((c) => [c.id, c])), [categorias]);
 
+  const categoriasCafeteria = useMemo(
+    () => categorias.filter((c) => !ALMUERZOS_CAT_IDS.has(c.id)),
+    [categorias]
+  );
+  const categoriasAlmuerzos = useMemo(
+    () => categorias.filter((c) => ALMUERZOS_CAT_IDS.has(c.id)),
+    [categorias]
+  );
+  const categoriasEnArea =
+    areaActiva === "CAFETERIA" ? categoriasCafeteria : categoriasAlmuerzos;
+
+  const productosEnArea = useMemo(
+    () =>
+      productos.filter((p) =>
+        areaActiva === "CAFETERIA"
+          ? !ALMUERZOS_CAT_IDS.has(p.categoriaId)
+          : ALMUERZOS_CAT_IDS.has(p.categoriaId)
+      ),
+    [productos, areaActiva]
+  );
+
+  const countCafeteria = useMemo(
+    () => productos.filter((p) => !ALMUERZOS_CAT_IDS.has(p.categoriaId)).length,
+    [productos]
+  );
+  const countAlmuerzos = useMemo(
+    () => productos.filter((p) => ALMUERZOS_CAT_IDS.has(p.categoriaId)).length,
+    [productos]
+  );
+
   const parsedQuery = useMemo(() => parseSupermarketQuery(busqueda), [busqueda]);
   const queryNormalizada = parsedQuery.search;
   const hasMultiplierSyntax = parsedQuery.qty > 1 || /^\d+\s*[*xX]/.test(busqueda.trim());
 
   const productosFiltrados = useMemo(() => {
-    const base = productos;
-
+    // Al buscar por PLU o texto, buscar globalmente en Cafetería + Almuerzos para máxima velocidad
     if (queryNormalizada) {
-      return base.filter(
+      return productos.filter(
         (p) =>
           p.nombre.toLowerCase().includes(queryNormalizada) ||
           p.codigoCorto.toLowerCase().includes(queryNormalizada)
@@ -102,25 +141,28 @@ export function CatalogoFlash({
     }
 
     if (filtroTab === "RAPIDOS") {
-      return base.filter((p) => p.esFavoritoFlash);
+      return productosEnArea.filter((p) => p.esFavoritoFlash);
     }
     if (filtroTab !== "TODOS") {
-      return base.filter((p) => p.categoriaId === filtroTab);
+      return productosEnArea.filter((p) => p.categoriaId === filtroTab);
     }
-    return base;
-  }, [productos, filtroTab, queryNormalizada]);
+    return productosEnArea;
+  }, [productos, productosEnArea, filtroTab, queryNormalizada]);
 
   const favoritosEnVista = useMemo(
-    () => (filtroTab === "TODOS" && !queryNormalizada ? productos.filter((p) => p.esFavoritoFlash) : []),
-    [productos, filtroTab, queryNormalizada]
+    () =>
+      filtroTab === "TODOS" && !queryNormalizada
+        ? productosEnArea.filter((p) => p.esFavoritoFlash)
+        : [],
+    [productosEnArea, filtroTab, queryNormalizada]
   );
 
   const restoEnVista = useMemo(
     () =>
       filtroTab === "TODOS" && !queryNormalizada
-        ? productos.filter((p) => !p.esFavoritoFlash)
+        ? productosEnArea.filter((p) => !p.esFavoritoFlash)
         : productosFiltrados,
-    [productos, productosFiltrados, filtroTab, queryNormalizada]
+    [productosEnArea, productosFiltrados, filtroTab, queryNormalizada]
   );
 
   const handleTapProducto = (prod: Producto, overrideQty?: number) => {
@@ -171,6 +213,10 @@ export function CatalogoFlash({
         return <Sparkles className="w-3.5 h-3.5 shrink-0" strokeWidth={1.75} />;
       case "Package":
         return <Package className="w-3.5 h-3.5 shrink-0" strokeWidth={1.75} />;
+      case "Soup":
+        return <Soup className="w-3.5 h-3.5 shrink-0" strokeWidth={1.75} />;
+      case "UtensilsCrossed":
+        return <UtensilsCrossed className="w-3.5 h-3.5 shrink-0" strokeWidth={1.75} />;
       case "PlusCircle":
         return <PlusCircle className="w-3.5 h-3.5 shrink-0" strokeWidth={1.75} />;
       default:
@@ -185,12 +231,16 @@ export function CatalogoFlash({
         return "bg-sky-600";
       case "yellow":
         return "bg-amber-500";
+      case "amber":
+        return "bg-amber-600";
       case "green":
         return "bg-emerald-600";
       case "purple":
         return "bg-violet-600";
       case "teal":
         return "bg-teal-600";
+      case "rose":
+        return "bg-rose-600";
       default:
         return "bg-orange-600";
     }
@@ -209,7 +259,7 @@ export function CatalogoFlash({
         type="button"
         disabled={disabled}
         onClick={() => handleTapProducto(prod)}
-        className={`group relative h-[90px] p-3 pl-3.5 rounded-lg border text-left flex flex-col justify-between transition-all duration-150 ease-out cursor-pointer overflow-hidden hover:-translate-y-[1px] hover:shadow-md active:translate-y-0 active:scale-[0.985] disabled:opacity-40 disabled:cursor-not-allowed shadow-[0_1px_2px_rgba(15,23,42,0.05)] ${
+        className={`group relative h-[82px] px-3 py-2.5 pl-3.5 rounded-lg border text-left flex flex-col justify-between transition-all duration-150 ease-out cursor-pointer overflow-hidden hover:-translate-y-[1px] hover:shadow-md active:translate-y-0 active:scale-[0.985] disabled:opacity-40 disabled:cursor-not-allowed shadow-[0_1px_2px_rgba(15,23,42,0.05)] ${
           isFlashing
             ? "bg-emerald-100 border-emerald-600 ring-2 ring-emerald-400/50"
             : qty > 0
@@ -263,16 +313,81 @@ export function CatalogoFlash({
 
   return (
     <section className="flex-1 flex flex-col md:h-full md:overflow-hidden bg-[#EDF1F6] select-none min-w-0">
-      {/* 1. BARRA DE DEPARTAMENTOS COMERCIALES */}
+      {/* 1. BARRA PRINCIPAL DE CAJAS: CAFETERÍA / ALMUERZOS + SUBPESTAÑAS */}
       <div className="bg-white border-b border-slate-300 shrink-0">
-        <div className="px-3.5 py-2 flex flex-wrap items-center gap-1.5 border-b border-slate-200">
+        {/* Nivel 1: Switcher principal de área (máxima ergonomía, 1 toque o F8) */}
+        <div className="px-3.5 py-2 flex flex-wrap items-center justify-between gap-2 bg-slate-100/80 border-b border-slate-200">
+          <div className="flex items-center gap-1.5 bg-slate-200/80 p-1 rounded-lg border border-slate-300">
+            <button
+              type="button"
+              onClick={() => {
+                setAreaActiva("CAFETERIA");
+                setFiltroTab("TODOS");
+                setBusqueda("");
+              }}
+              className={`h-8 px-4 rounded-md text-xs font-bold flex items-center gap-2 transition-all cursor-pointer ${
+                areaActiva === "CAFETERIA" && !queryNormalizada
+                  ? "bg-[#162032] text-white shadow-xs"
+                  : "text-slate-700 hover:bg-white/70"
+              }`}
+            >
+              <Coffee className="w-4 h-4 text-amber-400" strokeWidth={2} />
+              <span>Cafetería</span>
+              <span
+                className={`text-[10px] font-mono px-1.5 py-0.5 rounded tabular-nums ${
+                  areaActiva === "CAFETERIA" && !queryNormalizada
+                    ? "bg-white/15 text-slate-100"
+                    : "bg-slate-300/70 text-slate-700"
+                }`}
+              >
+                {countCafeteria}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                setAreaActiva("ALMUERZOS");
+                setFiltroTab("TODOS");
+                setBusqueda("");
+              }}
+              className={`h-8 px-4 rounded-md text-xs font-bold flex items-center gap-2 transition-all cursor-pointer ${
+                areaActiva === "ALMUERZOS" && !queryNormalizada
+                  ? "bg-rose-700 text-white shadow-xs"
+                  : "text-slate-700 hover:bg-white/70"
+              }`}
+            >
+              <UtensilsCrossed className="w-4 h-4 text-rose-400" strokeWidth={2} />
+              <span>Almuerzos</span>
+              <span
+                className={`text-[10px] font-mono px-1.5 py-0.5 rounded tabular-nums ${
+                  areaActiva === "ALMUERZOS" && !queryNormalizada
+                    ? "bg-white/20 text-white"
+                    : "bg-slate-300/70 text-slate-700"
+                }`}
+              >
+                {countAlmuerzos}
+              </span>
+            </button>
+          </div>
+
+          <span className="hidden xl:inline-flex items-center gap-1.5 text-[10px] font-mono font-medium text-slate-500">
+            <kbd className="px-1.5 py-0.5 rounded bg-white border border-slate-300 text-slate-700">
+              F8
+            </kbd>
+            <span>Cambiar Cafetería / Almuerzos</span>
+          </span>
+        </div>
+
+        {/* Nivel 2: Subpestañas limpias del área seleccionada */}
+        <div className="px-3.5 py-1.5 flex flex-wrap items-center gap-1.5 border-b border-slate-200">
           <button
             type="button"
             onClick={() => {
               setFiltroTab("TODOS");
               setBusqueda("");
             }}
-            className={`h-8 px-3 rounded-md text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer flex items-center gap-1.5 border ${
+            className={`h-7 px-3 rounded-md text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer flex items-center gap-1.5 border ${
               filtroTab === "TODOS" && !queryNormalizada
                 ? "bg-[#162032] text-white border-[#162032]"
                 : "bg-slate-100 border-slate-300 text-slate-700 hover:bg-slate-200/70"
@@ -282,23 +397,25 @@ export function CatalogoFlash({
             <span>Todo</span>
           </button>
 
-          <button
-            type="button"
-            onClick={() => {
-              setFiltroTab("RAPIDOS");
-              setBusqueda("");
-            }}
-            className={`h-8 px-3 rounded-md text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer flex items-center gap-1.5 border ${
-              filtroTab === "RAPIDOS" && !queryNormalizada
-                ? "bg-amber-500 text-slate-950 border-amber-600"
-                : "bg-amber-50 border-amber-300 text-amber-800 hover:bg-amber-100"
-            }`}
-          >
-            <Zap className="w-3.5 h-3.5" strokeWidth={2} />
-            <span>Más Vendidos</span>
-          </button>
+          {areaActiva === "CAFETERIA" && (
+            <button
+              type="button"
+              onClick={() => {
+                setFiltroTab("RAPIDOS");
+                setBusqueda("");
+              }}
+              className={`h-7 px-3 rounded-md text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer flex items-center gap-1.5 border ${
+                filtroTab === "RAPIDOS" && !queryNormalizada
+                  ? "bg-amber-500 text-slate-950 border-amber-600"
+                  : "bg-amber-50 border-amber-300 text-amber-800 hover:bg-amber-100"
+              }`}
+            >
+              <Zap className="w-3.5 h-3.5" strokeWidth={2} />
+              <span>Más Vendidos</span>
+            </button>
+          )}
 
-          {categorias.map((cat) => {
+          {categoriasEnArea.map((cat) => {
             const isActiva = filtroTab === cat.id && !queryNormalizada;
             return (
               <button
@@ -308,9 +425,11 @@ export function CatalogoFlash({
                   setFiltroTab(cat.id);
                   setBusqueda("");
                 }}
-                className={`h-8 px-3 rounded-md text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer flex items-center gap-1.5 border ${
+                className={`h-7 px-3 rounded-md text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer flex items-center gap-1.5 border ${
                   isActiva
-                    ? "bg-sky-700 border-sky-800 text-white"
+                    ? areaActiva === "ALMUERZOS"
+                      ? "bg-rose-700 border-rose-800 text-white"
+                      : "bg-sky-700 border-sky-800 text-white"
                     : "bg-white border-slate-300 text-slate-700 hover:bg-slate-100"
                 }`}
               >

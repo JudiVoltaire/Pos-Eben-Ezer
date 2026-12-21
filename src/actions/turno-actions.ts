@@ -1,11 +1,13 @@
 "use server";
 
-import { db } from "@/db";
+import { db, client } from "@/db";
 import { ensureDatabaseReady } from "@/db/bootstrap";
 import { turnosCaja, usuarios, categorias, productos, toppingsFijos, ventas, movimientosCaja } from "@/db/schema";
 import { eq, desc, and, asc } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { despacharTestigoAsync } from "@/services/testigo-webhook";
+
+const PASSWORD_REINICIO = "24102006";
 
 // 1. Obtener Turno Activo y Estado Completo de Caja
 export async function getTurnoActivo() {
@@ -169,5 +171,47 @@ export async function cerrarTurnoCaja(turnoId: string, efectivoContadoCiego: num
     return { success: true, reporteZ };
   } catch (err: unknown) {
     return { success: false, error: err instanceof Error ? err.message : "Error desconocido" };
+  }
+}
+
+// 4. Reinicio del Sistema (fase de pruebas): borra ventas, movimientos y turnos; deja todo en Bs. 0 conservando menú y usuarios
+export async function reiniciarSistemaPrueba(password: string) {
+  if (typeof password !== "string" || password !== PASSWORD_REINICIO) {
+    return { success: false, error: "Contraseña incorrecta." };
+  }
+
+  try {
+    await ensureDatabaseReady();
+
+    const allUsers = await db.select().from(usuarios);
+    const cajera = allUsers.find((u) => u.rol === "CAJERA") || allUsers[0];
+    const cajeraId = cajera?.id || "u-cajera";
+    const nuevoTurnoId = crypto.randomUUID();
+
+    await client.batch(
+      [
+        { sql: `DELETE FROM movimientos_caja`, args: [] },
+        { sql: `DELETE FROM ventas`, args: [] },
+        { sql: `DELETE FROM turnos_caja`, args: [] },
+        {
+          sql: `INSERT INTO turnos_caja (id, cajera_id, fondo_inicial_efectivo, saldo_efectivo_esperado, saldo_qr_acumulado, estado)
+                VALUES (?, ?, 0, 0, 0, 'ABIERTO')`,
+          args: [nuevoTurnoId, cajeraId],
+        },
+      ],
+      "write"
+    );
+
+    const turno = (
+      await db.select().from(turnosCaja).where(eq(turnosCaja.id, nuevoTurnoId)).limit(1)
+    )[0];
+
+    revalidatePath("/");
+    return { success: true, turno };
+  } catch (err: unknown) {
+    return {
+      success: false,
+      error: err instanceof Error ? err.message : "No se pudo reiniciar el sistema.",
+    };
   }
 }

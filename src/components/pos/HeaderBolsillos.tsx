@@ -15,6 +15,7 @@ import {
   Trash2,
   QrCode,
   BookOpen,
+  RotateCcw,
 } from "lucide-react";
 import { ParkedTicket, getLineTotal } from "./types";
 
@@ -36,6 +37,7 @@ interface HeaderBolsillosProps {
   onOpenCintaTestigo: () => void;
   onOpenPendientes: () => void;
   onOpenCierreCiego: () => void;
+  onOpenReinicio: () => void;
 }
 
 export function HeaderBolsillos({
@@ -56,6 +58,7 @@ export function HeaderBolsillos({
   onOpenCintaTestigo,
   onOpenPendientes,
   onOpenCierreCiego,
+  onOpenReinicio,
 }: HeaderBolsillosProps) {
   const [saldosVisibles, setSaldosVisibles] = useState(false);
   const [isParkedOpen, setIsParkedOpen] = useState(false);
@@ -304,6 +307,16 @@ export function HeaderBolsillos({
         >
           <Lock className="w-3.5 h-3.5 text-amber-400 shrink-0" strokeWidth={1.75} />
           <span className="hidden sm:inline">{turnoCerrado ? "Abrir Turno" : "Cierre Z"}</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={onOpenReinicio}
+          title="Reiniciar sistema a Bs. 0.00 (fase de pruebas)"
+          className="h-8 px-2 rounded-md bg-rose-950/60 hover:bg-rose-900/80 border border-rose-800/80 text-xs font-medium text-rose-200 flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+        >
+          <RotateCcw className="w-3.5 h-3.5 text-rose-400 shrink-0" strokeWidth={2} />
+          <span className="hidden xl:inline">Reiniciar</span>
         </button>
       </div>
     </header>

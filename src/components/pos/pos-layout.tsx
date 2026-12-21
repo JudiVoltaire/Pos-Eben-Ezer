@@ -12,6 +12,7 @@ import { CierreCajaModal } from "./CierreCajaModal";
 import { ModalAnularAdmin } from "./ModalAnularAdmin";
 import { ModalQrCobro } from "./ModalQrCobro";
 import { ModalGestionCarta } from "./ModalGestionCarta";
+import { ModalReinicioSistema } from "./ModalReinicioSistema";
 import {
   Categoria,
   EventoCinta,
@@ -29,7 +30,7 @@ import {
 } from "./types";
 import { playPosSound } from "@/utils/pos-sound";
 
-import { abrirTurno, cerrarTurnoCaja } from "@/actions/turno-actions";
+import { abrirTurno, cerrarTurnoCaja, reiniciarSistemaPrueba } from "@/actions/turno-actions";
 import { registrarVentaFlash, anularVenta } from "@/actions/venta-actions";
 import {
   registrarSalidaDinero,
@@ -144,6 +145,7 @@ export function PosLayout({ initialData }: PosLayoutProps) {
     tab: string;
     search: string;
   } | null>(null);
+  const [isReinicioOpen, setIsReinicioOpen] = useState(false);
   const [ticketAAnular, setTicketAAnular] = useState<{
     nroTicket: number;
     ventaId: string;
@@ -157,6 +159,7 @@ export function PosLayout({ initialData }: PosLayoutProps) {
     isPendientesOpen ||
     isCintaTestigoOpen ||
     isCierreCiegoOpen ||
+    isReinicioOpen ||
     qrModalState !== null ||
     cartaModalState !== null ||
     ticketAAnular !== null;
@@ -251,6 +254,7 @@ export function PosLayout({ initialData }: PosLayoutProps) {
         handleParkCurrentTicket();
       } else if (e.key === "Escape") {
         if (ticketAAnular) setTicketAAnular(null);
+        else if (isReinicioOpen) setIsReinicioOpen(false);
         else if (qrModalState) setQrModalState(null);
         else if (cartaModalState) setCartaModalState(null);
         else if (isSalidaOpen) setIsSalidaOpen(false);
@@ -264,6 +268,7 @@ export function PosLayout({ initialData }: PosLayoutProps) {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [
     ticketAAnular,
+    isReinicioOpen,
     qrModalState,
     cartaModalState,
     isSalidaOpen,
@@ -601,6 +606,28 @@ export function PosLayout({ initialData }: PosLayoutProps) {
     return false;
   };
 
+  const handleConfirmarReinicio = async (
+    password: string
+  ): Promise<{ success: boolean; error?: string }> => {
+    const res = await reiniciarSistemaPrueba(password);
+    if (res.success && res.turno) {
+      setTurno(res.turno);
+      setPendientes([]);
+      setTicketLines([]);
+      setSelectedLineId(null);
+      setModalidad("LOCAL");
+      setClienteNombre("");
+      setMultiplier(1);
+      setUltimoTicket(null);
+      setShowPostSaleBanner(false);
+      setEventosCinta([]);
+      persistParked([]);
+      router.refresh();
+      return { success: true };
+    }
+    return { success: false, error: res.error || "No se pudo reiniciar." };
+  };
+
   const selectedLine = ticketLines.find((l) => l.lineId === selectedLineId) || null;
   const ticketTotalActual = ticketLines.reduce((sum, l) => sum + getLineTotal(l), 0);
   const sinPrecioCount = initialData.productos.filter((p) => p.precioBase <= 0).length;
@@ -637,6 +664,7 @@ export function PosLayout({ initialData }: PosLayoutProps) {
         onOpenCintaTestigo={handleOpenCintaTestigo}
         onOpenPendientes={() => setIsPendientesOpen(true)}
         onOpenCierreCiego={() => setIsCierreCiegoOpen(true)}
+        onOpenReinicio={() => setIsReinicioOpen(true)}
       />
 
       {turnoCerrado && (
@@ -810,6 +838,14 @@ export function PosLayout({ initialData }: PosLayoutProps) {
           initialFilterTab={cartaModalState.tab}
           initialSearch={cartaModalState.search}
           onCartaActualizada={() => router.refresh()}
+        />
+      )}
+
+      {isReinicioOpen && (
+        <ModalReinicioSistema
+          isOpen={isReinicioOpen}
+          onClose={() => setIsReinicioOpen(false)}
+          onConfirmarReinicio={handleConfirmarReinicio}
         />
       )}
     </div>
