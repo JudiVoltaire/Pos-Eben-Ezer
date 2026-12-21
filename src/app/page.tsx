@@ -11,18 +11,18 @@ async function PosContainer() {
 
   if (!data.success || !data.turno) {
     return (
-      <div className="h-screen w-screen flex flex-col items-center justify-center bg-[#0E1117] text-[#E6EAF2] p-4 select-none">
-        <div className="bg-[#131720] border border-[#252B3B] p-8 rounded-2xl max-w-sm text-center shadow-2xl">
-          <AlertTriangle className="w-8 h-8 text-[#F59E0B] mx-auto mb-3" strokeWidth={1.75} />
-          <h2 className="text-xs font-semibold uppercase tracking-[0.08em] text-[#E5E9F0] mb-2">
+      <div className="h-screen w-screen flex flex-col items-center justify-center bg-[#EDF1F6] text-[#0F172A] p-4 select-none">
+        <div className="bg-white border border-slate-300 p-8 rounded-xl max-w-sm text-center shadow-lg">
+          <AlertTriangle className="w-8 h-8 text-amber-600 mx-auto mb-3" strokeWidth={1.75} />
+          <h2 className="text-xs font-bold uppercase tracking-wider text-slate-900 mb-2">
             INICIANDO POS EBEN EZER
           </h2>
-          <p className="text-xs text-[#7D8597] mb-4 leading-relaxed">
+          <p className="text-xs text-slate-600 mb-4 leading-relaxed">
             {data.error || "Conectando con la base de datos de caja..."}
           </p>
           <Link
             href="/"
-            className="inline-block bg-[#10B981] hover:bg-[#059669] text-[#0B0F14] font-bold px-4 py-2 rounded-lg text-xs uppercase tracking-wider transition-colors cursor-pointer"
+            className="inline-block bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-4 py-2 rounded-lg text-xs uppercase tracking-wider transition-colors cursor-pointer"
           >
             Reintentar Conexión
           </Link>
@@ -50,14 +50,14 @@ export default function HomePage() {
   return (
     <Suspense
       fallback={
-        <div className="h-screen w-screen flex flex-col items-center justify-center bg-[#0E1117] text-[#E6EAF2] select-none">
-          <div className="w-12 h-12 rounded-xl bg-[#161B25] border border-[#252B3B] flex items-center justify-center mb-3 shadow-md animate-pulse">
-            <Store className="w-5 h-5 text-amber-400" strokeWidth={1.75} />
+        <div className="h-screen w-screen flex flex-col items-center justify-center bg-[#EDF1F6] text-[#0F172A] select-none">
+          <div className="w-12 h-12 rounded-xl bg-[#162032] border border-slate-700 flex items-center justify-center mb-3 shadow-md animate-pulse">
+            <Store className="w-5 h-5 text-emerald-400" strokeWidth={1.75} />
           </div>
-          <div className="text-xs font-semibold uppercase tracking-[0.08em] text-[#E6EAF2]">
-            EBEN EZER POS
+          <div className="text-xs font-bold uppercase tracking-wider text-slate-900">
+            POS EBEN EZER · CAJA 01
           </div>
-          <div className="text-[11px] text-[#8B95A9] mt-1 font-mono">
+          <div className="text-[11px] text-slate-500 mt-1 font-mono">
             Cargando sistema de caja...
           </div>
         </div>

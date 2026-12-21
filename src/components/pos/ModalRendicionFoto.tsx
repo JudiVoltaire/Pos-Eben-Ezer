@@ -60,17 +60,17 @@ export function ModalRendicionFoto({
     <div
       role="dialog"
       aria-modal="true"
-      className="fixed inset-0 z-50 bg-black/75 backdrop-blur-xs flex items-center justify-center p-3 select-none"
+      className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-3 select-none"
     >
-      <div className="bg-[#131720] border border-[#252B3B] rounded-2xl w-full max-w-lg shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
-        <div className="h-12 px-4 bg-[#0E1117] border-b border-[#252B3B] flex items-center justify-between shrink-0">
+      <div className="bg-white border border-slate-300 rounded-xl w-full max-w-lg shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
+        <div className="h-12 px-4 bg-[#162032] text-white flex items-center justify-between shrink-0">
           <div className="flex items-center gap-2">
             <Camera className="w-4 h-4 text-rose-400" strokeWidth={2} />
-            <h3 className="text-xs font-semibold uppercase tracking-wider text-[#E6EAF2]">
+            <h3 className="text-xs font-bold uppercase tracking-wider">
               Comprobantes Pendientes
             </h3>
             {pendientes.length > 0 && (
-              <span className="bg-rose-500/15 text-rose-300 text-[10px] font-mono font-bold px-2 py-0.5 rounded-full border border-rose-500/30 tabular-nums">
+              <span className="bg-rose-500 text-white text-[10px] font-mono font-bold px-2 py-0.5 rounded-full tabular-nums">
                 {pendientes.length}
               </span>
             )}
@@ -78,7 +78,7 @@ export function ModalRendicionFoto({
           <button
             type="button"
             onClick={onClose}
-            className="text-[#8B95A9] hover:text-[#E6EAF2] p-1 rounded-lg hover:bg-[#1A1F2B] cursor-pointer"
+            className="text-slate-300 hover:text-white p-1 rounded hover:bg-slate-800 cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
@@ -93,12 +93,12 @@ export function ModalRendicionFoto({
           className="hidden"
         />
 
-        <div className="p-4 overflow-y-auto space-y-2.5 flex-1 bg-[#0E1117]">
+        <div className="p-4 overflow-y-auto space-y-2.5 flex-1 bg-slate-100">
           {pendientes.length === 0 ? (
             <div className="py-12 text-center">
-              <Check className="w-8 h-8 mx-auto text-emerald-400 mb-2" />
-              <p className="text-xs font-semibold text-[#E6EAF2]">Todo respaldado</p>
-              <p className="text-[11px] text-[#8B95A9] mt-0.5">
+              <Check className="w-8 h-8 mx-auto text-emerald-600 mb-2" />
+              <p className="text-xs font-bold text-slate-900">Todo respaldado</p>
+              <p className="text-[11px] text-slate-500 mt-0.5">
                 No hay gastos pendientes de foto en este turno.
               </p>
             </div>
@@ -108,28 +108,26 @@ export function ModalRendicionFoto({
               return (
                 <div
                   key={mov.id}
-                  className={`p-3 rounded-xl border transition-colors ${
-                    isSelected
-                      ? "bg-[#1C2332] border-amber-500/50"
-                      : "bg-[#161B25] border-[#252B3B]"
+                  className={`p-3 rounded-lg border transition-colors bg-white ${
+                    isSelected ? "border-sky-600 ring-1 ring-sky-600" : "border-slate-300"
                   }`}
                 >
                   <div className="flex items-start justify-between gap-3">
                     <div>
-                      <div className="font-semibold text-xs text-[#E6EAF2]">{mov.motivo}</div>
-                      <div className="text-[11px] text-[#8B95A9] mt-0.5 tabular-nums">
+                      <div className="font-bold text-xs text-slate-900">{mov.motivo}</div>
+                      <div className="text-[11px] text-slate-500 mt-0.5 tabular-nums">
                         {mov.bolsillo === "EFECTIVO_CAJON" ? "Efectivo" : "Banco / QR"} ·{" "}
                         {mov.fechaHora ? new Date(mov.fechaHora).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : ""}
                       </div>
                       {mov.notaOpcional && (
-                        <p className="text-[11px] text-[#5D667A] italic mt-0.5">
+                        <p className="text-[11px] text-slate-500 italic mt-0.5">
                           &ldquo;{mov.notaOpcional}&rdquo;
                         </p>
                       )}
                     </div>
 
                     <div className="text-right shrink-0">
-                      <div className="text-sm font-bold font-mono text-rose-400 tabular-nums">
+                      <div className="text-sm font-bold font-mono text-rose-700 tabular-nums">
                         Bs. {mov.monto.toFixed(2)}
                       </div>
                       <button
@@ -139,17 +137,17 @@ export function ModalRendicionFoto({
                           setPreview(null);
                           fileInputRef.current?.click();
                         }}
-                        className="mt-1.5 h-7 px-2.5 rounded-lg bg-[#1A1F2B] hover:bg-[#222838] border border-[#252B3B] text-[#E6EAF2] text-xs font-medium cursor-pointer inline-flex items-center gap-1.5"
+                        className="mt-1.5 h-7 px-2.5 rounded-md bg-slate-100 hover:bg-slate-200 border border-slate-300 text-slate-800 text-xs font-semibold cursor-pointer inline-flex items-center gap-1.5"
                       >
-                        <Camera className="w-3 h-3 text-amber-400" />
+                        <Camera className="w-3 h-3 text-amber-600" />
                         <span>Subir Foto</span>
                       </button>
                     </div>
                   </div>
 
                   {isSelected && preview && (
-                    <div className="mt-3 pt-3 border-t border-[#252B3B] flex flex-col items-center">
-                      <div className="w-full max-h-40 rounded-lg overflow-hidden border border-[#252B3B] mb-2 bg-[#0E1117]">
+                    <div className="mt-3 pt-3 border-t border-slate-200 flex flex-col items-center">
+                      <div className="w-full max-h-40 rounded-lg overflow-hidden border border-slate-300 mb-2 bg-slate-50">
                         {/* eslint-disable-next-line @next/next/no-img-element */}
                         <img src={preview} alt="Recibo" className="w-full h-40 object-contain" />
                       </div>
@@ -157,7 +155,7 @@ export function ModalRendicionFoto({
                         <button
                           type="button"
                           onClick={() => setPreview(null)}
-                          className="flex-1 h-8 bg-[#1A1F2B] hover:bg-[#222838] text-[#C5CBD6] text-xs font-medium rounded-lg border border-[#252B3B] cursor-pointer"
+                          className="flex-1 h-8 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold rounded-md border border-slate-300 cursor-pointer"
                         >
                           Cambiar
                         </button>
@@ -165,7 +163,7 @@ export function ModalRendicionFoto({
                           type="button"
                           disabled={isSaving}
                           onClick={handleConfirmar}
-                          className="flex-[2] h-8 bg-emerald-500 hover:bg-emerald-400 text-[#0E1117] text-xs font-bold uppercase tracking-wider rounded-lg flex items-center justify-center gap-1 cursor-pointer"
+                          className="flex-[2] h-8 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold uppercase tracking-wider rounded-md flex items-center justify-center gap-1 cursor-pointer"
                         >
                           <Check className="w-3.5 h-3.5" strokeWidth={2.25} />
                           <span>{isSaving ? "Guardando..." : "Guardar Foto"}</span>

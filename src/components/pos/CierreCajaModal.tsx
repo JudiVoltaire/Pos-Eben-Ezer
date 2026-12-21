@@ -74,13 +74,13 @@ export function CierreCajaModal({
     <div
       role="dialog"
       aria-modal="true"
-      className="fixed inset-0 z-50 bg-black/75 backdrop-blur-xs flex items-center justify-center p-3 select-none"
+      className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-3 select-none"
     >
-      <div className="bg-[#131720] border border-[#252B3B] rounded-2xl w-full max-w-lg shadow-2xl overflow-hidden flex flex-col max-h-[92vh]">
-        <div className="h-12 px-4 bg-[#0E1117] border-b border-[#252B3B] flex items-center justify-between shrink-0">
+      <div className="bg-white border border-slate-300 rounded-xl w-full max-w-lg shadow-2xl overflow-hidden flex flex-col max-h-[92vh]">
+        <div className="h-12 px-4 bg-[#162032] text-white flex items-center justify-between shrink-0">
           <div className="flex items-center gap-2">
             <Lock className="w-4 h-4 text-amber-400" strokeWidth={2} />
-            <h3 className="text-xs font-semibold uppercase tracking-wider text-[#E6EAF2]">
+            <h3 className="text-xs font-bold uppercase tracking-wider">
               {reporteZ
                 ? "Reporte Oficial Z"
                 : mostrarAperturaDirecta
@@ -93,7 +93,7 @@ export function CierreCajaModal({
               <button
                 type="button"
                 onClick={() => window.print()}
-                className="h-7 px-2.5 rounded-lg bg-[#1A1F2B] hover:bg-[#222838] border border-[#252B3B] text-[11px] font-medium text-[#E6EAF2] flex items-center gap-1 cursor-pointer"
+                className="h-7 px-2.5 rounded-md bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[11px] font-semibold text-white flex items-center gap-1 cursor-pointer"
               >
                 <Printer className="w-3.5 h-3.5" />
                 <span>Imprimir</span>
@@ -102,21 +102,21 @@ export function CierreCajaModal({
             <button
               type="button"
               onClick={onClose}
-              className="text-[#8B95A9] hover:text-[#E6EAF2] p-1 rounded-lg hover:bg-[#1A1F2B] cursor-pointer"
+              className="text-slate-300 hover:text-white p-1 rounded hover:bg-slate-800 cursor-pointer"
             >
               <X className="w-4 h-4" />
             </button>
           </div>
         </div>
 
-        <div className="p-4 overflow-y-auto space-y-3.5 flex-1 bg-[#0E1117]">
+        <div className="p-4 overflow-y-auto space-y-3.5 flex-1 bg-slate-100">
           {mostrarAperturaDirecta ? (
-            <div className="bg-[#161B25] p-4 rounded-xl border border-[#252B3B] space-y-3">
-              <p className="text-xs text-[#8B95A9]">
+            <div className="bg-white p-4 rounded-lg border border-slate-300 space-y-3">
+              <p className="text-xs text-slate-600">
                 El turno anterior ya fue cerrado. Ingresa el fondo inicial en efectivo del cajón para habilitar las ventas.
               </p>
               <div>
-                <label className="text-[10px] font-semibold uppercase tracking-wider text-[#8B95A9] block mb-1.5">
+                <label className="text-[10px] font-bold uppercase tracking-wider text-slate-500 block mb-1.5">
                   Fondo Inicial en Efectivo (Bs.)
                 </label>
                 <input
@@ -124,32 +124,32 @@ export function CierreCajaModal({
                   min="0"
                   value={nuevoFondoStr}
                   onChange={(e) => setNuevoFondoStr(e.target.value)}
-                  className="w-full h-11 bg-[#0E1117] border border-[#252B3B] focus:border-emerald-500/60 text-emerald-300 text-xl font-bold font-mono rounded-xl px-4 text-center tabular-nums focus:outline-none"
+                  className="w-full h-11 bg-slate-50 border border-slate-300 focus:border-emerald-600 text-emerald-800 text-xl font-bold font-mono rounded-lg px-4 text-center tabular-nums focus:outline-none"
                 />
               </div>
               <button
                 type="button"
                 disabled={isOpening}
                 onClick={handleNuevoTurno}
-                className="w-full h-11 bg-emerald-500 hover:bg-emerald-400 disabled:opacity-40 text-[#0E1117] font-bold text-xs uppercase tracking-wider rounded-xl cursor-pointer"
+                className="w-full h-11 bg-emerald-600 hover:bg-emerald-500 disabled:opacity-40 text-white font-bold text-xs uppercase tracking-wider rounded-lg cursor-pointer"
               >
                 {isOpening ? "Abriendo turno..." : "Abrir Nuevo Turno"}
               </button>
             </div>
           ) : !reporteZ ? (
             <div className="space-y-3.5">
-              <div className="bg-[#161B25] border border-[#252B3B] rounded-xl p-3.5 text-xs">
-                <div className="font-semibold text-amber-400 flex items-center gap-1.5 mb-1">
+              <div className="bg-white border border-slate-300 rounded-lg p-3.5 text-xs">
+                <div className="font-bold text-amber-700 flex items-center gap-1.5 mb-1">
                   <ShieldCheck className="w-4 h-4" />
                   <span>Conteo Ciego de Efectivo</span>
                 </div>
-                <p className="text-[#8B95A9] text-[11px] leading-relaxed">
+                <p className="text-slate-600 text-[11px] leading-relaxed">
                   El saldo esperado permanece oculto hasta confirmar el conteo real del cajón.
                 </p>
               </div>
 
               <div>
-                <label className="text-[10px] font-semibold uppercase tracking-wider text-[#8B95A9] block mb-1.5">
+                <label className="text-[10px] font-bold uppercase tracking-wider text-slate-500 block mb-1.5">
                   Total Efectivo Contado (Bs.)
                 </label>
                 <input
@@ -165,7 +165,7 @@ export function CierreCajaModal({
                       handleCerrar();
                     }
                   }}
-                  className="w-full h-12 bg-[#131720] border border-[#252B3B] focus:border-emerald-500/60 text-emerald-300 text-2xl font-bold font-mono rounded-xl px-4 text-center focus:outline-none tabular-nums"
+                  className="w-full h-12 bg-white border border-slate-300 focus:border-emerald-600 text-slate-900 text-2xl font-bold font-mono rounded-lg px-4 text-center focus:outline-none tabular-nums"
                 />
               </div>
 
@@ -173,7 +173,7 @@ export function CierreCajaModal({
                 type="button"
                 disabled={isClosing || !montoContadoStr}
                 onClick={handleCerrar}
-                className="w-full h-11 bg-emerald-500 hover:bg-emerald-400 disabled:opacity-35 text-[#0E1117] font-bold text-xs uppercase tracking-wider rounded-xl transition-colors cursor-pointer flex items-center justify-center gap-1.5"
+                className="w-full h-11 bg-emerald-600 hover:bg-emerald-500 disabled:opacity-40 text-white font-bold text-xs uppercase tracking-wider rounded-lg transition-colors cursor-pointer flex items-center justify-center gap-1.5"
               >
                 <Check className="w-4 h-4" strokeWidth={2.25} />
                 <span>{isClosing ? "Calculando cierre..." : "Confirmar Conteo y Generar Z"}</span>
@@ -181,35 +181,35 @@ export function CierreCajaModal({
             </div>
           ) : (
             <div className="space-y-3 font-mono text-xs">
-              <div className="bg-[#161B25] border border-[#252B3B] text-[#E6EAF2] rounded-xl p-4">
-                <div className="text-center pb-2.5 mb-2.5 border-b border-dashed border-[#252B3B]">
+              <div className="bg-white border border-slate-300 text-slate-900 rounded-lg p-4 shadow-xs">
+                <div className="text-center pb-2.5 mb-2.5 border-b border-dashed border-slate-300">
                   <h4 className="font-bold text-xs">EBEN EZER POS — REPORTE Z</h4>
-                  <p className="text-[10px] text-[#8B95A9] mt-0.5 tabular-nums">
+                  <p className="text-[10px] text-slate-500 mt-0.5 tabular-nums">
                     {new Date(reporteZ.fechaCierre).toLocaleString()}
                   </p>
                 </div>
 
-                <div className="space-y-1 pb-2.5 mb-2.5 border-b border-dashed border-[#252B3B] tabular-nums text-[11px]">
+                <div className="space-y-1 pb-2.5 mb-2.5 border-b border-dashed border-slate-300 tabular-nums text-[11px]">
                   <div className="flex justify-between">
-                    <span className="text-[#8B95A9]">Fondo Inicial:</span>
+                    <span className="text-slate-600">Fondo Inicial:</span>
                     <span>Bs. {reporteZ.fondoInicialEfectivo.toFixed(2)}</span>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-[#8B95A9]">Efectivo Esperado:</span>
+                    <span className="text-slate-600">Efectivo Esperado:</span>
                     <span>Bs. {reporteZ.saldoEfectivoEsperado.toFixed(2)}</span>
                   </div>
                   <div className="flex justify-between font-bold text-xs pt-0.5">
                     <span>Efectivo Contado:</span>
-                    <span className="text-emerald-300">Bs. {reporteZ.efectivoContadoCiego.toFixed(2)}</span>
+                    <span className="text-emerald-700">Bs. {reporteZ.efectivoContadoCiego.toFixed(2)}</span>
                   </div>
 
                   <div
-                    className={`flex justify-between font-bold text-[11px] p-2 rounded-lg mt-1.5 border ${
+                    className={`flex justify-between font-bold text-[11px] p-2 rounded-md mt-1.5 border ${
                       Math.abs(reporteZ.diferenciaEfectivo) < 0.01
-                        ? "bg-emerald-500/12 text-emerald-300 border-emerald-500/30"
+                        ? "bg-emerald-50 text-emerald-800 border-emerald-300"
                         : reporteZ.diferenciaEfectivo > 0
-                        ? "bg-sky-500/12 text-sky-300 border-sky-500/30"
-                        : "bg-rose-500/12 text-rose-300 border-rose-500/30"
+                        ? "bg-sky-50 text-sky-800 border-sky-300"
+                        : "bg-rose-50 text-rose-800 border-rose-300"
                     }`}
                   >
                     <span>
@@ -226,23 +226,23 @@ export function CierreCajaModal({
                   </div>
                 </div>
 
-                <div className="space-y-1 pb-2.5 mb-2.5 border-b border-dashed border-[#252B3B] tabular-nums text-[11px]">
-                  <div className="flex justify-between text-sky-300">
+                <div className="space-y-1 pb-2.5 mb-2.5 border-b border-dashed border-slate-300 tabular-nums text-[11px]">
+                  <div className="flex justify-between text-sky-800">
                     <span>Total Banco / QR:</span>
-                    <span className="font-semibold">Bs. {reporteZ.saldoQrAcumulado.toFixed(2)}</span>
+                    <span className="font-bold">Bs. {reporteZ.saldoQrAcumulado.toFixed(2)}</span>
                   </div>
-                  <div className="flex justify-between font-bold text-xs text-[#E6EAF2] pt-1">
+                  <div className="flex justify-between font-bold text-xs text-slate-900 pt-1">
                     <span>TOTAL VENDIDO ({reporteZ.totalVentasRealizadas} tickets):</span>
                     <span>Bs. {reporteZ.totalRecaudadoGeneral.toFixed(2)}</span>
                   </div>
                 </div>
 
-                <div className="space-y-0.5 pb-2.5 mb-2.5 border-b border-dashed border-[#252B3B] text-[11px] tabular-nums">
-                  <div className="flex justify-between text-[#8B95A9]">
+                <div className="space-y-0.5 pb-2.5 mb-2.5 border-b border-dashed border-slate-300 text-[11px] tabular-nums">
+                  <div className="flex justify-between text-slate-600">
                     <span>Platos Base:</span>
                     <span>Bs. {reporteZ.totalPlatosBase.toFixed(2)}</span>
                   </div>
-                  <div className="flex justify-between text-emerald-300">
+                  <div className="flex justify-between text-emerald-700 font-semibold">
                     <span>Extras y Adicionales:</span>
                     <span>+Bs. {reporteZ.totalExtras.toFixed(2)}</span>
                   </div>
@@ -250,16 +250,16 @@ export function CierreCajaModal({
 
                 {reporteZ.top5Productos.length > 0 && (
                   <div>
-                    <div className="font-semibold text-[#8B95A9] mb-1 text-[10px] uppercase tracking-wider">
+                    <div className="font-bold text-slate-600 mb-1 text-[10px] uppercase tracking-wider">
                       Top 5 Platos
                     </div>
                     <div className="space-y-0.5 text-[11px] tabular-nums">
                       {reporteZ.top5Productos.map((p, i) => (
-                        <div key={i} className="flex justify-between text-[#8B95A9]">
+                        <div key={i} className="flex justify-between text-slate-600">
                           <span>
                             {i + 1}. {p.nombre} (×{p.cantidad})
                           </span>
-                          <span className="text-[#E6EAF2]">Bs. {p.total.toFixed(2)}</span>
+                          <span className="font-semibold text-slate-900">Bs. {p.total.toFixed(2)}</span>
                         </div>
                       ))}
                     </div>
@@ -267,8 +267,8 @@ export function CierreCajaModal({
                 )}
               </div>
 
-              <div className="bg-[#161B25] p-3 rounded-xl border border-[#252B3B] space-y-2 font-sans">
-                <span className="text-[10px] font-semibold uppercase tracking-wider text-[#8B95A9] block">
+              <div className="bg-white p-3 rounded-lg border border-slate-300 space-y-2 font-sans">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 block">
                   Fondo Inicial para Siguiente Turno (Bs.)
                 </span>
                 <div className="flex gap-2">
@@ -277,13 +277,13 @@ export function CierreCajaModal({
                     min="0"
                     value={nuevoFondoStr}
                     onChange={(e) => setNuevoFondoStr(e.target.value)}
-                    className="w-24 h-9 bg-[#0E1117] border border-[#252B3B] text-[#E6EAF2] font-bold font-mono text-xs px-2.5 rounded-lg text-center tabular-nums focus:outline-none"
+                    className="w-24 h-9 bg-slate-50 border border-slate-300 text-slate-900 font-bold font-mono text-xs px-2.5 rounded-md text-center tabular-nums focus:outline-none"
                   />
                   <button
                     type="button"
                     disabled={isOpening}
                     onClick={handleNuevoTurno}
-                    className="flex-1 h-9 bg-emerald-500 hover:bg-emerald-400 text-[#0E1117] font-bold text-xs uppercase tracking-wider rounded-lg cursor-pointer"
+                    className="flex-1 h-9 bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs uppercase tracking-wider rounded-md cursor-pointer"
                   >
                     {isOpening ? "Abriendo..." : "Abrir Siguiente Turno"}
                   </button>

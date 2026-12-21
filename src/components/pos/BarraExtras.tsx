@@ -44,12 +44,12 @@ export function BarraExtras({
 
   if (!selectedLine) {
     return (
-      <div className="h-9 px-3.5 bg-[#131720] border-t border-[#252B3B] flex items-center justify-between text-[11px] text-[#5D667A] shrink-0 select-none">
+      <div className="h-9 px-3.5 bg-slate-200/80 border-t border-slate-300 flex items-center justify-between text-[11px] text-slate-600 shrink-0 select-none">
         <div className="flex items-center gap-2">
-          <PlusCircle className="w-3.5 h-3.5 text-[#3B4661]" strokeWidth={1.75} />
-          <span>Toca una línea del ticket para notas de bistró o extras</span>
+          <PlusCircle className="w-3.5 h-3.5 text-slate-500" strokeWidth={1.75} />
+          <span>Toca una línea del ticket para notas de bistró o adicionales</span>
         </div>
-        <span className="hidden md:inline font-mono text-[10px] text-[#5D667A]">
+        <span className="hidden md:inline font-mono text-[10px] text-slate-500 font-medium">
           / PLU · F2 Cobrar · F4 Historial · F6 Espera
         </span>
       </div>
@@ -57,14 +57,13 @@ export function BarraExtras({
   }
 
   return (
-    <div className="bg-[#131720] border-t border-[#252B3B] p-3 space-y-2 select-none shrink-0">
-      {/* Cabecera contextual */}
+    <div className="bg-slate-50 border-t-2 border-slate-300 p-3 space-y-2 select-none shrink-0 shadow-[0_-2px_8px_rgba(15,23,42,0.05)]">
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2 min-w-0">
-          <span className="w-2 h-2 rounded-full bg-emerald-400 shrink-0" />
-          <span className="text-[11px] font-semibold uppercase tracking-wider text-[#8B95A9] truncate">
-            Editando:{" "}
-            <span className="text-emerald-300 normal-case font-bold">
+          <span className="w-2 h-2 rounded-full bg-sky-600 shrink-0" />
+          <span className="text-[11px] font-bold uppercase tracking-wider text-slate-600 truncate">
+            Modificando:{" "}
+            <span className="text-sky-800 normal-case font-bold">
               {selectedLine.cantidad > 1 ? `${selectedLine.cantidad}× ` : ""}
               {selectedLine.nombre}
             </span>
@@ -77,7 +76,7 @@ export function BarraExtras({
               type="button"
               onClick={onSplitOneUnit}
               title="Separar 1 unidad para personalizarla aparte"
-              className="h-6 px-2 rounded bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/30 text-[11px] font-medium text-amber-300 flex items-center gap-1 cursor-pointer transition-colors"
+              className="h-6 px-2 rounded bg-amber-100 hover:bg-amber-200 border border-amber-400 text-[11px] font-semibold text-amber-900 flex items-center gap-1 cursor-pointer transition-colors"
             >
               <Scissors className="w-3 h-3" />
               <span>Solo 1 ud.</span>
@@ -87,17 +86,17 @@ export function BarraExtras({
             type="button"
             onClick={onClearSelection}
             title="Ocultar modificadores"
-            className="h-6 w-6 rounded bg-[#1A1F2B] hover:bg-[#222838] text-[#8B95A9] hover:text-[#E6EAF2] flex items-center justify-center cursor-pointer transition-colors"
+            className="h-6 w-6 rounded bg-white hover:bg-slate-200 border border-slate-300 text-slate-600 flex items-center justify-center cursor-pointer transition-colors"
           >
             <X className="w-3.5 h-3.5" />
           </button>
         </div>
       </div>
 
-      {/* Notas rápidas de preparación Bistró (sin costo) */}
+      {/* Notas rápidas Bistró (sin costo) */}
       <div className="flex flex-wrap items-center gap-1.5">
-        <span className="text-[10px] font-semibold uppercase tracking-wider text-[#8B95A9] flex items-center gap-1 mr-0.5">
-          <Coffee className="w-3 h-3 text-amber-300" />
+        <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1 mr-0.5">
+          <Coffee className="w-3 h-3 text-amber-700" />
           Prep:
         </span>
         {BISTRO_PREP_TAGS.map((tag) => {
@@ -107,10 +106,10 @@ export function BarraExtras({
               key={tag}
               type="button"
               onClick={() => onSetLineNota(activa ? undefined : tag)}
-              className={`h-6 px-2 rounded-md text-[11px] font-medium border transition-colors cursor-pointer ${
+              className={`h-6 px-2.5 rounded text-[11px] font-semibold border transition-colors cursor-pointer ${
                 activa
-                  ? "bg-amber-500/20 border-amber-400/50 text-amber-200"
-                  : "bg-[#1A1F2B] border-[#252B3B] text-[#8B95A9] hover:text-[#E6EAF2]"
+                  ? "bg-sky-700 border-sky-800 text-white"
+                  : "bg-white border-slate-300 text-slate-700 hover:bg-slate-100"
               }`}
             >
               {tag}
@@ -119,37 +118,37 @@ export function BarraExtras({
         })}
       </div>
 
-      {/* Toppings Fijos (con costo) */}
+      {/* Toppings Fijos */}
       <div className="flex flex-wrap gap-1.5">
         {toppingsFijos.map((top) => (
           <button
             key={top.id}
             type="button"
             onClick={() => onAddToppingFijo(top)}
-            className="h-7 px-2.5 rounded-lg bg-[#1A1F2B] border border-[#252B3B] hover:border-emerald-500/50 hover:bg-[#222838] active:scale-[0.98] text-xs font-medium text-[#E6EAF2] transition-all flex items-center gap-1.5 cursor-pointer"
+            className="h-7 px-2.5 rounded-md bg-white border border-slate-300 hover:border-emerald-600 hover:bg-emerald-50 text-xs font-semibold text-slate-800 transition-colors flex items-center gap-1.5 cursor-pointer"
           >
             <span>+ {top.nombre}</span>
-            <span className="font-mono text-[11px] font-semibold text-emerald-400 tabular-nums">
-              +{top.precio.toFixed(0)}
+            <span className="font-mono text-[11px] font-bold text-emerald-700 tabular-nums">
+              +Bs.{top.precio.toFixed(0)}
             </span>
           </button>
         ))}
       </div>
 
       {/* Extra Libre de Cocina */}
-      <div className="pt-1.5 border-t border-[#252B3B] flex flex-wrap items-center gap-2">
-        <div className="flex items-center gap-1 text-[11px] font-semibold uppercase tracking-wider text-[#8B95A9] shrink-0">
-          <Sparkles className="w-3.5 h-3.5 text-amber-400" strokeWidth={1.75} />
+      <div className="pt-1.5 border-t border-slate-200 flex flex-wrap items-center gap-2">
+        <div className="flex items-center gap-1 text-[11px] font-bold uppercase tracking-wider text-slate-600 shrink-0">
+          <Sparkles className="w-3.5 h-3.5 text-amber-600" strokeWidth={1.75} />
           <span>Cocina:</span>
         </div>
 
-        <div className="flex items-center gap-1 bg-[#0E1117] p-0.5 rounded-lg border border-[#252B3B]">
+        <div className="flex items-center gap-1 bg-white p-0.5 rounded-md border border-slate-300">
           {[2, 5, 10].map((monto) => (
             <button
               key={monto}
               type="button"
               onClick={() => handleSumar(monto)}
-              className="h-7 px-2.5 rounded-md text-xs font-mono font-semibold text-[#E6EAF2] hover:bg-[#1A1F2B] hover:text-amber-300 active:scale-[0.97] transition-all cursor-pointer tabular-nums"
+              className="h-7 px-2.5 rounded text-xs font-mono font-bold text-slate-800 hover:bg-amber-100 hover:text-amber-900 transition-colors cursor-pointer tabular-nums"
             >
               +Bs.{monto}
             </button>
@@ -159,7 +158,7 @@ export function BarraExtras({
         <div className="flex-1 flex items-center gap-1.5 min-w-[210px]">
           <input
             type="text"
-            placeholder="Extra (ej. Presa extra, leche almendra...)"
+            placeholder="Nota extra (ej. Presa extra, leche almendra...)"
             value={notaLibre}
             onChange={(e) => setNotaLibre(e.target.value)}
             onKeyDown={(e) => {
@@ -168,7 +167,7 @@ export function BarraExtras({
                 handleSumar(parseFloat(montoCustom));
               }
             }}
-            className="h-7 bg-[#0E1117] border border-[#252B3B] focus:border-[#3B4661] rounded-lg px-2.5 text-xs text-[#E6EAF2] placeholder-[#5D667A] flex-1 focus:outline-none"
+            className="h-7 bg-white border border-slate-300 focus:border-sky-600 rounded-md px-2.5 text-xs text-slate-900 placeholder-slate-400 flex-1 focus:outline-none"
           />
           <input
             type="number"
@@ -183,13 +182,13 @@ export function BarraExtras({
                 handleSumar(parseFloat(montoCustom));
               }
             }}
-            className="h-7 w-16 bg-[#0E1117] border border-[#252B3B] focus:border-amber-500/60 text-amber-300 font-mono tabular-nums text-xs font-semibold rounded-lg px-2 text-center focus:outline-none"
+            className="h-7 w-16 bg-white border border-slate-300 focus:border-amber-600 text-amber-800 font-mono tabular-nums text-xs font-bold rounded-md px-2 text-center focus:outline-none"
           />
           <button
             type="button"
             disabled={!montoCustom || parseFloat(montoCustom) <= 0}
             onClick={() => handleSumar(parseFloat(montoCustom) || 0)}
-            className="h-7 px-3 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/35 text-xs font-semibold text-amber-300 transition-colors cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed"
+            className="h-7 px-3 rounded-md bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
           >
             + Sumar
           </button>

@@ -223,15 +223,15 @@ export function TicketCobroPanel({
   };
 
   return (
-    <aside className="w-full lg:w-[400px] xl:w-[420px] bg-[#131720] border-t lg:border-t-0 lg:border-l border-[#252B3B] flex flex-col h-[52vh] lg:h-full select-none shrink-0">
-      {/* 1. CABECERA DE CAJA CON SUSPENDER (F6) Y VACIAR */}
-      <div className="h-11 px-3.5 bg-[#0E1117] border-b border-[#252B3B] flex items-center justify-between gap-2 shrink-0">
+    <aside className="w-full lg:w-[410px] xl:w-[430px] bg-white border-t lg:border-t-0 lg:border-l border-slate-300 flex flex-col h-[52vh] lg:h-full select-none shrink-0 shadow-[-2px_0_8px_rgba(15,23,42,0.04)]">
+      {/* 1. CABECERA DEL TICKET */}
+      <div className="h-11 px-3.5 bg-slate-50 border-b border-slate-200 flex items-center justify-between gap-2 shrink-0">
         <div className="flex items-center gap-2">
-          <span className="text-[11px] font-semibold uppercase tracking-wider text-[#8B95A9]">
-            Ticket Actual
+          <span className="text-[11px] font-bold uppercase tracking-wider text-slate-600">
+            Ticket en Curso
           </span>
           {totalUnidades > 0 && (
-            <span className="text-[11px] font-mono font-bold text-[#E6EAF2] bg-[#1A1F2B] px-2 py-0.5 rounded-md border border-[#252B3B] tabular-nums">
+            <span className="text-[11px] font-mono font-bold text-slate-800 bg-slate-200 px-2 py-0.5 rounded tabular-nums">
               {totalUnidades} {totalUnidades === 1 ? "ud." : "uds."}
             </span>
           )}
@@ -243,16 +243,16 @@ export function TicketCobroPanel({
               type="button"
               onClick={onParkTicket}
               title="Poner pedido en espera para atender al siguiente (F6)"
-              className="text-[11px] text-amber-300 hover:bg-amber-500/12 border border-amber-500/25 px-2 py-1 rounded-md transition-colors cursor-pointer flex items-center gap-1 font-medium"
+              className="text-[11px] text-amber-800 bg-amber-50 hover:bg-amber-100 border border-amber-300 px-2 py-1 rounded transition-colors cursor-pointer flex items-center gap-1 font-semibold"
             >
-              <PauseCircle className="w-3.5 h-3.5" strokeWidth={1.75} />
+              <PauseCircle className="w-3.5 h-3.5 text-amber-600" strokeWidth={2} />
               <span>Espera</span>
-              <kbd className="hidden xl:inline text-[9px] font-mono opacity-75">F6</kbd>
+              <kbd className="hidden xl:inline text-[9px] font-mono text-amber-700">F6</kbd>
             </button>
             <button
               type="button"
               onClick={onLimpiarTicket}
-              className="text-[11px] text-[#8B95A9] hover:text-rose-400 font-medium hover:bg-rose-500/10 px-2 py-1 rounded-md transition-colors cursor-pointer flex items-center gap-1"
+              className="text-[11px] text-slate-500 hover:text-rose-700 font-semibold hover:bg-rose-50 px-2 py-1 rounded transition-colors cursor-pointer flex items-center gap-1"
             >
               <Trash2 className="w-3.5 h-3.5" strokeWidth={1.75} />
               <span>Vaciar</span>
@@ -261,17 +261,17 @@ export function TicketCobroPanel({
         )}
       </div>
 
-      {/* 1B. FRANJA BISTRÓ COMPACTA: EN LOCAL / PARA LLEVAR + VASO/CLIENTE */}
+      {/* 1B. BARRA BISTRÓ: LOCAL / LLEVAR + NOMBRE EN VASO */}
       {lines.length > 0 && (
-        <div className="px-3.5 py-1.5 bg-[#0E1117]/70 border-b border-[#252B3B] flex items-center gap-2 shrink-0">
-          <div className="flex items-center bg-[#131720] p-0.5 rounded-lg border border-[#252B3B] shrink-0">
+        <div className="px-3.5 py-1.5 bg-slate-100/80 border-b border-slate-200 flex items-center gap-2 shrink-0">
+          <div className="flex items-center bg-white p-0.5 rounded-md border border-slate-300 shrink-0">
             <button
               type="button"
               onClick={() => onChangeModalidad("LOCAL")}
-              className={`h-6 px-2 rounded-md text-[11px] font-medium flex items-center gap-1 cursor-pointer transition-colors ${
+              className={`h-6 px-2 rounded text-[11px] font-semibold flex items-center gap-1 cursor-pointer transition-colors ${
                 modalidad === "LOCAL"
-                  ? "bg-[#242B3D] text-[#E6EAF2]"
-                  : "text-[#8B95A9] hover:text-[#E6EAF2]"
+                  ? "bg-[#162032] text-white"
+                  : "text-slate-600 hover:bg-slate-100"
               }`}
             >
               <Store className="w-3 h-3" />
@@ -280,10 +280,10 @@ export function TicketCobroPanel({
             <button
               type="button"
               onClick={() => onChangeModalidad("PARA_LLEVAR")}
-              className={`h-6 px-2 rounded-md text-[11px] font-medium flex items-center gap-1 cursor-pointer transition-colors ${
+              className={`h-6 px-2 rounded text-[11px] font-semibold flex items-center gap-1 cursor-pointer transition-colors ${
                 modalidad === "PARA_LLEVAR"
-                  ? "bg-amber-400 text-[#0E1117] font-semibold"
-                  : "text-[#8B95A9] hover:text-[#E6EAF2]"
+                  ? "bg-amber-500 text-slate-950"
+                  : "text-slate-600 hover:bg-slate-100"
               }`}
             >
               <ShoppingBag className="w-3 h-3" />
@@ -295,27 +295,36 @@ export function TicketCobroPanel({
             type="text"
             value={clienteNombre}
             onChange={(e) => onChangeClienteNombre(e.target.value)}
-            placeholder="Nombre / Vaso (opcional)"
+            placeholder="Cliente / Vaso (opcional)"
             maxLength={28}
-            className="flex-1 h-7 bg-[#131720] border border-[#252B3B] focus:border-[#3B4661] rounded-lg px-2.5 text-[11px] text-[#E6EAF2] placeholder-[#5D667A] focus:outline-none min-w-0"
+            className="flex-1 h-7 bg-white border border-slate-300 focus:border-sky-600 rounded-md px-2.5 text-[11px] text-slate-900 placeholder-slate-400 focus:outline-none min-w-0"
           />
         </div>
       )}
 
-      {/* 2. CINTA DE REGISTRO TIPO SUPERMERCADO O BANNER POST-VENTA */}
-      <div className="flex-1 overflow-y-auto divide-y divide-[#1E2433] bg-[#131720]">
+      {/* 1C. CABECERA DE COLUMNAS DE CINTA REGISTRADORA */}
+      {lines.length > 0 && (
+        <div className="px-3.5 py-1.5 bg-slate-100 border-b border-slate-200 grid grid-cols-[78px_1fr_84px] text-[10px] font-bold uppercase tracking-wider text-slate-500 shrink-0">
+          <span>Cant</span>
+          <span>Descripción</span>
+          <span className="text-right pr-6">Importe</span>
+        </div>
+      )}
+
+      {/* 2. CINTA REGISTRADORA COMERCIAL O BANNER POST-VENTA */}
+      <div className="flex-1 overflow-y-auto divide-y divide-slate-200 bg-white">
         {lines.length === 0 ? (
-          <div className="h-full flex flex-col items-center justify-center p-5 text-center">
+          <div className="h-full flex flex-col items-center justify-center p-5 text-center bg-slate-50/40">
             {showPostSaleBanner && ultimoTicketGenerado ? (
-              <div className="w-full max-w-[320px] rounded-xl bg-[#161E29] border border-emerald-500/35 p-4 text-left space-y-3 shadow-lg">
+              <div className="w-full max-w-[330px] rounded-xl bg-white border-2 border-emerald-500 p-4 text-left space-y-3 shadow-md">
                 <div className="flex items-start justify-between gap-2">
                   <div className="flex items-center gap-2">
-                    <CheckCircle2 className="w-5 h-5 text-emerald-400 shrink-0" />
+                    <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0" />
                     <div>
-                      <div className="text-xs font-bold text-[#E6EAF2]">
+                      <div className="text-xs font-bold text-slate-900">
                         Ticket #{ultimoTicketGenerado.nroTicket} cobrado
                       </div>
-                      <div className="text-[11px] font-mono text-[#8B95A9] tabular-nums">
+                      <div className="text-[11px] font-mono text-slate-600 tabular-nums">
                         Total Bs. {ultimoTicketGenerado.total.toFixed(2)} · {ultimoTicketGenerado.metodoPago}
                       </div>
                     </div>
@@ -323,29 +332,29 @@ export function TicketCobroPanel({
                   <button
                     type="button"
                     onClick={onDismissPostSaleBanner}
-                    className="text-[#5D667A] hover:text-[#E6EAF2] p-0.5 cursor-pointer"
+                    className="text-slate-400 hover:text-slate-700 p-0.5 cursor-pointer"
                   >
                     <X className="w-4 h-4" />
                   </button>
                 </div>
 
                 {ultimoTicketGenerado.vueltoEntregado > 0 && (
-                  <div className="rounded-lg bg-emerald-500/15 border border-emerald-500/40 px-3 py-2.5 flex items-center justify-between">
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-300">
+                  <div className="rounded-lg bg-[#162032] border border-slate-800 px-3 py-2.5 flex items-center justify-between">
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-400">
                       Entregar Vuelto
                     </span>
-                    <span className="text-xl font-bold font-mono tabular-nums text-emerald-300">
+                    <span className="text-xl font-bold font-mono tabular-nums text-emerald-400">
                       Bs. {ultimoTicketGenerado.vueltoEntregado.toFixed(2)}
                     </span>
                   </div>
                 )}
 
-                <div className="flex items-center justify-between pt-1 border-t border-[#252B3B] text-[11px]">
-                  <span className="text-[#5D667A]">Listo para el siguiente cliente</span>
+                <div className="flex items-center justify-between pt-1 border-t border-slate-200 text-[11px]">
+                  <span className="text-slate-500">Caja lista para siguiente venta</span>
                   <button
                     type="button"
                     onClick={onOpenAnularUltimo}
-                    className="text-rose-400 hover:text-rose-300 font-medium flex items-center gap-1 cursor-pointer"
+                    className="text-rose-600 hover:text-rose-700 font-semibold flex items-center gap-1 cursor-pointer"
                   >
                     <RotateCcw className="w-3 h-3" />
                     <span>Anular</span>
@@ -353,17 +362,19 @@ export function TicketCobroPanel({
                 </div>
               </div>
             ) : (
-              <div className="text-[#5D667A]">
-                <Receipt className="w-8 h-8 mx-auto text-[#252B3B] mb-2" strokeWidth={1.5} />
-                <p className="text-xs font-medium text-[#8B95A9]">Caja lista</p>
-                <p className="text-[11px] text-[#5D667A] mt-0.5">
-                  Toca productos o escribe código PLU (ej. <span className="font-mono text-[#8B95A9]">3*05</span>)
+              <div className="text-slate-400">
+                <Receipt className="w-9 h-9 mx-auto text-slate-300 mb-2" strokeWidth={1.5} />
+                <p className="text-xs font-bold text-slate-600 uppercase tracking-wider">
+                  Caja Lista
+                </p>
+                <p className="text-[11px] text-slate-500 mt-1">
+                  Toca productos o ingresa PLU (ej. <span className="font-mono font-semibold text-slate-700">3*05</span>)
                 </p>
               </div>
             )}
           </div>
         ) : (
-          lines.map((line) => {
+          lines.map((line, index) => {
             const isSelected = selectedLineId === line.lineId;
             const lineTotal = getLineTotal(line);
             const unitTotal = getLineUnitTotal(line);
@@ -374,47 +385,52 @@ export function TicketCobroPanel({
                 onClick={() => onSelectLine(line.lineId)}
                 className={`py-2.5 px-3.5 transition-colors cursor-pointer relative ${
                   isSelected
-                    ? "bg-[#1C2332] border-l-[3px] border-l-emerald-400"
-                    : "hover:bg-[#181D29] border-l-[3px] border-l-transparent"
+                    ? "bg-sky-50 border-l-[3px] border-l-sky-600"
+                    : index % 2 === 1
+                    ? "bg-slate-50/70 hover:bg-slate-100/70 border-l-[3px] border-l-transparent"
+                    : "bg-white hover:bg-slate-50 border-l-[3px] border-l-transparent"
                 }`}
               >
-                <div className="flex items-center justify-between gap-2">
+                <div className="grid grid-cols-[78px_1fr_auto] items-center gap-2">
+                  {/* Stepper de cantidad */}
                   <div
-                    className="flex items-center gap-1 bg-[#0E1117] border border-[#252B3B] rounded-lg p-0.5 shrink-0"
+                    className="flex items-center gap-0.5 bg-slate-100 border border-slate-300 rounded-md p-0.5 w-fit"
                     onClick={(e) => e.stopPropagation()}
                   >
                     <button
                       type="button"
                       onClick={() => onUpdateQty(line.lineId, -1)}
-                      className="w-6 h-6 rounded flex items-center justify-center text-[#8B95A9] hover:text-rose-400 hover:bg-[#1A1F2B] cursor-pointer transition-colors"
+                      className="w-5 h-6 rounded flex items-center justify-center text-slate-600 hover:text-rose-700 hover:bg-white cursor-pointer transition-colors"
                     >
-                      <Minus className="w-3 h-3" strokeWidth={2.25} />
+                      <Minus className="w-3 h-3" strokeWidth={2.5} />
                     </button>
-                    <span className="w-5 text-center text-xs font-mono font-bold text-[#E6EAF2] tabular-nums">
+                    <span className="w-5 text-center text-xs font-mono font-bold text-slate-900 tabular-nums">
                       {line.cantidad}
                     </span>
                     <button
                       type="button"
                       onClick={() => onUpdateQty(line.lineId, 1)}
-                      className="w-6 h-6 rounded flex items-center justify-center text-[#8B95A9] hover:text-emerald-400 hover:bg-[#1A1F2B] cursor-pointer transition-colors"
+                      className="w-5 h-6 rounded flex items-center justify-center text-slate-600 hover:text-emerald-700 hover:bg-white cursor-pointer transition-colors"
                     >
-                      <Plus className="w-3 h-3" strokeWidth={2.25} />
+                      <Plus className="w-3 h-3" strokeWidth={2.5} />
                     </button>
                   </div>
 
-                  <div className="flex-1 min-w-0">
-                    <div className="font-medium text-xs text-[#E6EAF2] leading-snug truncate">
+                  {/* Descripción */}
+                  <div className="min-w-0">
+                    <div className="font-semibold text-xs text-slate-900 leading-snug truncate">
                       {line.nombre}
                     </div>
-                    <div className="text-[10px] font-mono text-[#5D667A] tabular-nums">
+                    <div className="text-[10px] font-mono text-slate-500 tabular-nums">
                       {line.cantidad > 1
                         ? `Bs. ${unitTotal.toFixed(2)} c/u`
                         : `Bs. ${line.precioBase.toFixed(2)}`}
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-2 shrink-0">
-                    <span className="font-bold text-xs font-mono tabular-nums text-[#E6EAF2]">
+                  {/* Subtotal + borrar */}
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    <span className="font-bold text-xs font-mono tabular-nums text-slate-900">
                       Bs. {lineTotal.toFixed(2)}
                     </span>
                     <button
@@ -423,17 +439,16 @@ export function TicketCobroPanel({
                         e.stopPropagation();
                         onRemoveLine(line.lineId);
                       }}
-                      className="text-[#5D667A] hover:text-rose-400 p-1 rounded transition-colors cursor-pointer"
+                      className="text-slate-400 hover:text-rose-600 p-1 rounded transition-colors cursor-pointer"
                     >
                       <Trash2 className="w-3.5 h-3.5" strokeWidth={1.75} />
                     </button>
                   </div>
                 </div>
 
-                {/* Nota Bistró + Extras removibles */}
                 {(line.nota || line.extrasFijos.length > 0 || line.extrasLibres.length > 0) && (
                   <div
-                    className="mt-2 flex flex-wrap gap-1 pl-1"
+                    className="mt-1.5 flex flex-wrap gap-1 pl-[84px]"
                     onClick={(e) => e.stopPropagation()}
                   >
                     {line.nota && (
@@ -441,7 +456,7 @@ export function TicketCobroPanel({
                         type="button"
                         onClick={() => onClearLineNota(line.lineId)}
                         title="Tocar para quitar nota"
-                        className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-sky-500/12 border border-sky-500/30 text-[10px] text-sky-300 hover:bg-rose-500/15 hover:border-rose-500/35 hover:text-rose-300 transition-colors cursor-pointer"
+                        className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-sky-100 border border-sky-300 text-[10px] font-semibold text-sky-900 hover:bg-rose-100 hover:border-rose-300 hover:text-rose-900 transition-colors cursor-pointer"
                       >
                         <span>{line.nota}</span>
                         <X className="w-2.5 h-2.5 opacity-75" />
@@ -453,7 +468,7 @@ export function TicketCobroPanel({
                         type="button"
                         onClick={() => onRemoveExtraFijo(line.lineId, i)}
                         title="Tocar para quitar extra"
-                        className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-emerald-500/12 border border-emerald-500/30 text-[10px] text-emerald-300 hover:bg-rose-500/15 hover:border-rose-500/35 hover:text-rose-300 transition-colors cursor-pointer"
+                        className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-emerald-100 border border-emerald-300 text-[10px] font-semibold text-emerald-900 hover:bg-rose-100 hover:border-rose-300 hover:text-rose-900 transition-colors cursor-pointer"
                       >
                         <span>
                           + {ef.nombre} (+{ef.precio.toFixed(0)})
@@ -467,7 +482,7 @@ export function TicketCobroPanel({
                         type="button"
                         onClick={() => onRemoveExtraLibre(line.lineId, i)}
                         title="Tocar para quitar extra"
-                        className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-amber-500/12 border border-amber-500/30 text-[10px] text-amber-300 hover:bg-rose-500/15 hover:border-rose-500/35 hover:text-rose-300 transition-colors cursor-pointer"
+                        className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-amber-100 border border-amber-300 text-[10px] font-semibold text-amber-900 hover:bg-rose-100 hover:border-rose-300 hover:text-rose-900 transition-colors cursor-pointer"
                       >
                         <span>
                           + {el.nota || "Extra"} (+{el.monto.toFixed(0)})
@@ -483,76 +498,83 @@ export function TicketCobroPanel({
         )}
       </div>
 
-      {/* 3. CONSOLA DE COBRO */}
-      <div className="bg-[#0E1117] border-t border-[#252B3B] p-3.5 space-y-2.5 shrink-0">
-        <div className="flex items-baseline justify-between px-1">
+      {/* 3. VISOR DIGITAL DE CAJA + CONSOLA DE COBRO */}
+      <div className="bg-slate-50 border-t-2 border-slate-300 p-3 space-y-2.5 shrink-0">
+        {/* Visor Digital de Registradora */}
+        <div className="bg-[#162032] text-white rounded-lg px-3.5 py-2.5 flex items-center justify-between border border-slate-800 shadow-inner">
           <div>
-            <span className="text-[10px] font-semibold uppercase tracking-wider text-[#8B95A9] block">
-              Total a Cobrar
+            <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
+              Total a Pagar
             </span>
-            {totalExtras > 0 && (
-              <span className="text-[10px] font-mono text-[#5D667A] tabular-nums">
+            {totalExtras > 0 ? (
+              <span className="text-[10px] font-mono text-slate-300 tabular-nums">
                 Base {subtotalBase.toFixed(2)} + Extras {totalExtras.toFixed(2)}
+              </span>
+            ) : (
+              <span className="text-[10px] font-mono text-slate-400 tabular-nums">
+                MONEDA: BOLIVIANOS
               </span>
             )}
           </div>
-          <div className="text-3xl font-bold font-mono tabular-nums text-[#E6EAF2] tracking-tight">
-            <span className="text-sm font-normal text-[#8B95A9] mr-1">Bs.</span>
+          <div className="text-3xl font-bold font-mono tabular-nums text-emerald-400 tracking-tight">
+            <span className="text-sm font-normal text-slate-400 mr-1">Bs.</span>
             {totalFinal.toFixed(2)}
           </div>
         </div>
 
-        <div className="bg-[#131720] p-1 rounded-xl border border-[#252B3B] grid grid-cols-3 gap-1">
+        {/* Método de Pago */}
+        <div className="bg-slate-200/80 p-1 rounded-lg border border-slate-300 grid grid-cols-3 gap-1">
           <button
             type="button"
             onClick={() => handleCambiarMetodo("EFECTIVO")}
-            className={`h-8 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
+            className={`h-8 rounded-md text-xs font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
               metodoPago === "EFECTIVO"
-                ? "bg-[#1F2635] text-[#E6EAF2] border border-[#323A4F]"
-                : "text-[#8B95A9] hover:text-[#E6EAF2]"
+                ? "bg-white text-slate-900 border border-slate-300 shadow-xs"
+                : "text-slate-600 hover:text-slate-900"
             }`}
           >
-            <Banknote className="w-3.5 h-3.5 text-emerald-400" strokeWidth={1.75} />
+            <Banknote className="w-3.5 h-3.5 text-emerald-600" strokeWidth={2} />
             <span>Efectivo</span>
           </button>
 
           <button
             type="button"
             onClick={() => handleCambiarMetodo("QR")}
-            className={`h-8 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
+            className={`h-8 rounded-md text-xs font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
               metodoPago === "QR"
-                ? "bg-[#1F2635] text-[#E6EAF2] border border-[#323A4F]"
-                : "text-[#8B95A9] hover:text-[#E6EAF2]"
+                ? "bg-white text-slate-900 border border-slate-300 shadow-xs"
+                : "text-slate-600 hover:text-slate-900"
             }`}
           >
-            <QrCode className="w-3.5 h-3.5 text-sky-400" strokeWidth={1.75} />
+            <QrCode className="w-3.5 h-3.5 text-sky-600" strokeWidth={2} />
             <span>Banco / QR</span>
           </button>
 
           <button
             type="button"
             onClick={() => handleCambiarMetodo("MIXTO")}
-            className={`h-8 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
+            className={`h-8 rounded-md text-xs font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
               metodoPago === "MIXTO"
-                ? "bg-[#1F2635] text-[#E6EAF2] border border-[#323A4F]"
-                : "text-[#8B95A9] hover:text-[#E6EAF2]"
+                ? "bg-white text-slate-900 border border-slate-300 shadow-xs"
+                : "text-slate-600 hover:text-slate-900"
             }`}
           >
-            <Scale className="w-3.5 h-3.5 text-amber-400" strokeWidth={1.75} />
+            <Scale className="w-3.5 h-3.5 text-amber-600" strokeWidth={2} />
             <span>Mixto</span>
           </button>
         </div>
 
+        {/* Panel Efectivo */}
         {metodoPago === "EFECTIVO" && lines.length > 0 && (
           <div className="space-y-2">
             <div className="flex gap-1.5">
               <button
                 type="button"
                 onClick={() => setEfectivoRecibidoStr("")}
-                className={`h-8 px-2.5 rounded-lg font-mono text-xs font-semibold transition-colors cursor-pointer border shrink-0 ${
+                className={`h-8 px-2.5 rounded-md font-mono text-xs font-bold transition-colors cursor-pointer border shrink-0 ${
                   !tieneMontoIngresado
-                    ? "bg-emerald-500/20 border-emerald-500/60 text-emerald-300"
-                    : "bg-[#161B25] border-[#252B3B] text-[#8B95A9] hover:text-[#E6EAF2]"
+                    ? "bg-emerald-600 border-emerald-700 text-white"
+                    : "bg-white border-slate-300 text-slate-700 hover:bg-slate-100"
                 }`}
               >
                 Exacto
@@ -563,10 +585,10 @@ export function TicketCobroPanel({
                     key={monto}
                     type="button"
                     onClick={() => setEfectivoRecibidoStr(monto.toString())}
-                    className={`h-8 rounded-lg font-mono text-xs font-semibold transition-colors cursor-pointer border tabular-nums ${
+                    className={`h-8 rounded-md font-mono text-xs font-bold transition-colors cursor-pointer border tabular-nums ${
                       tieneMontoIngresado && efectivoIngresado === monto
-                        ? "bg-emerald-500/20 border-emerald-500/60 text-emerald-300"
-                        : "bg-[#161B25] border-[#252B3B] text-[#C5CBD6] hover:bg-[#1D2331]"
+                        ? "bg-emerald-600 border-emerald-700 text-white"
+                        : "bg-white border-slate-300 text-slate-800 hover:bg-slate-100"
                     }`}
                   >
                     {monto}
@@ -576,17 +598,17 @@ export function TicketCobroPanel({
             </div>
 
             <div
-              className={`h-12 px-3 rounded-xl border flex items-center justify-between gap-2 transition-colors ${
+              className={`h-12 px-3 rounded-lg border flex items-center justify-between gap-2 ${
                 efectivoInsuficiente
-                  ? "bg-rose-500/10 border-rose-500/40"
+                  ? "bg-rose-50 border-rose-400"
                   : vuelto > 0
-                  ? "bg-emerald-500/10 border-emerald-500/35"
-                  : "bg-[#131720] border-[#252B3B]"
+                  ? "bg-emerald-50 border-emerald-500"
+                  : "bg-white border-slate-300"
               }`}
             >
               <div className="min-w-0">
                 {efectivoInsuficiente ? (
-                  <div className="flex items-center gap-1.5 text-rose-400">
+                  <div className="flex items-center gap-1.5 text-rose-700">
                     <AlertCircle className="w-4 h-4 shrink-0" />
                     <span className="text-xs font-bold font-mono tabular-nums">
                       Faltan Bs. {(saldoEfectivoRequerido - (efectivoValidoNum ? efectivoIngresado : 0)).toFixed(2)}
@@ -594,10 +616,10 @@ export function TicketCobroPanel({
                   </div>
                 ) : (
                   <>
-                    <span className="text-[10px] font-semibold uppercase tracking-wider text-emerald-400 block leading-none mb-0.5">
-                      Vuelto
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-700 block leading-none mb-0.5">
+                      Vuelto a Entregar
                     </span>
-                    <span className="text-lg font-bold font-mono tabular-nums text-emerald-300 leading-none">
+                    <span className="text-lg font-bold font-mono tabular-nums text-emerald-800 leading-none">
                       Bs. {vuelto.toFixed(2)}
                     </span>
                   </>
@@ -605,7 +627,7 @@ export function TicketCobroPanel({
               </div>
 
               <div className="flex items-center gap-1.5 shrink-0">
-                <span className="text-[11px] text-[#5D667A]">Recibido:</span>
+                <span className="text-[11px] font-medium text-slate-500">Recibido:</span>
                 <div className="relative">
                   <input
                     type="number"
@@ -614,13 +636,13 @@ export function TicketCobroPanel({
                     placeholder={totalFinal.toFixed(0)}
                     value={efectivoRecibidoStr}
                     onChange={(e) => setEfectivoRecibidoStr(e.target.value)}
-                    className="w-24 h-8 bg-[#0E1117] border border-[#252B3B] focus:border-emerald-500/60 text-[#E6EAF2] placeholder-[#5D667A] text-sm rounded-lg pl-2.5 pr-6 text-right font-mono font-bold focus:outline-none tabular-nums"
+                    className="w-24 h-8 bg-slate-50 border border-slate-300 focus:border-emerald-600 text-slate-900 placeholder-slate-400 text-sm rounded-md pl-2.5 pr-6 text-right font-mono font-bold focus:outline-none tabular-nums"
                   />
                   {tieneMontoIngresado && (
                     <button
                       type="button"
                       onClick={() => setEfectivoRecibidoStr("")}
-                      className="absolute right-1.5 top-1/2 -translate-y-1/2 text-[#5D667A] hover:text-[#E6EAF2] cursor-pointer"
+                      className="absolute right-1.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 cursor-pointer"
                     >
                       <X className="w-3 h-3" />
                     </button>
@@ -631,27 +653,29 @@ export function TicketCobroPanel({
           </div>
         )}
 
+        {/* Panel QR */}
         {metodoPago === "QR" && lines.length > 0 && (
-          <div className="h-12 px-3 rounded-xl bg-sky-500/10 border border-sky-500/30 flex items-center justify-between">
+          <div className="h-12 px-3 rounded-lg bg-sky-50 border border-sky-300 flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <QrCode className="w-4 h-4 text-sky-400 shrink-0" strokeWidth={1.75} />
-              <span className="text-xs text-[#C5CBD6]">Verificar abono QR en app</span>
+              <QrCode className="w-4 h-4 text-sky-700 shrink-0" strokeWidth={2} />
+              <span className="text-xs font-medium text-sky-900">Verificar abono QR en app bancaria</span>
             </div>
-            <span className="text-base font-bold font-mono tabular-nums text-sky-300">
+            <span className="text-base font-bold font-mono tabular-nums text-sky-900">
               Bs. {totalFinal.toFixed(2)}
             </span>
           </div>
         )}
 
+        {/* Panel Mixto */}
         {metodoPago === "MIXTO" && lines.length > 0 && (
-          <div className="space-y-2 bg-[#131720] p-2.5 rounded-xl border border-[#252B3B] text-xs">
+          <div className="space-y-2 bg-white p-2.5 rounded-lg border border-slate-300 text-xs">
             <div className="flex items-center justify-between gap-2">
-              <span className="text-[#8B95A9]">Parte por QR:</span>
+              <span className="font-medium text-slate-600">Parte por QR:</span>
               <div className="flex items-center gap-1.5">
                 <button
                   type="button"
                   onClick={() => setMontoQrMixtoStr((totalFinal / 2).toFixed(2))}
-                  className="h-7 px-2 rounded bg-[#1A1F2B] border border-[#252B3B] text-[11px] font-mono text-sky-300 hover:bg-[#222838] cursor-pointer"
+                  className="h-7 px-2 rounded bg-sky-50 border border-sky-300 text-[11px] font-mono font-bold text-sky-800 hover:bg-sky-100 cursor-pointer"
                 >
                   50%
                 </button>
@@ -662,20 +686,20 @@ export function TicketCobroPanel({
                   placeholder="0.00"
                   value={montoQrMixtoStr}
                   onChange={(e) => setMontoQrMixtoStr(e.target.value)}
-                  className="w-24 h-7 bg-[#0E1117] border border-[#252B3B] focus:border-sky-500/60 text-sky-300 font-mono tabular-nums text-xs rounded-lg px-2 text-right font-bold focus:outline-none"
+                  className="w-24 h-7 bg-slate-50 border border-slate-300 focus:border-sky-600 text-sky-900 font-mono tabular-nums text-xs rounded-md px-2 text-right font-bold focus:outline-none"
                 />
               </div>
             </div>
 
-            <div className="flex items-center justify-between gap-2 pt-1.5 border-t border-[#252B3B]">
+            <div className="flex items-center justify-between gap-2 pt-1.5 border-t border-slate-200">
               <div>
-                <span className="text-[#8B95A9] block">Restante en Efectivo:</span>
-                <span className="font-mono tabular-nums font-bold text-[#E6EAF2]">
+                <span className="text-slate-600 block">Restante en Efectivo:</span>
+                <span className="font-mono tabular-nums font-bold text-slate-900">
                   Bs. {saldoEfectivoRequerido.toFixed(2)}
                 </span>
               </div>
               <div className="flex items-center gap-1.5">
-                <span className="text-[11px] text-[#5D667A]">Recibe:</span>
+                <span className="text-[11px] text-slate-500">Recibe:</span>
                 <input
                   type="number"
                   min="0"
@@ -683,25 +707,25 @@ export function TicketCobroPanel({
                   placeholder={saldoEfectivoRequerido.toFixed(0)}
                   value={efectivoRecibidoStr}
                   onChange={(e) => setEfectivoRecibidoStr(e.target.value)}
-                  className="w-20 h-7 bg-[#0E1117] border border-[#252B3B] focus:border-emerald-500/60 text-[#E6EAF2] font-mono tabular-nums text-xs rounded-lg px-2 text-right font-bold focus:outline-none"
+                  className="w-20 h-7 bg-slate-50 border border-slate-300 focus:border-emerald-600 text-slate-900 font-mono tabular-nums text-xs rounded-md px-2 text-right font-bold focus:outline-none"
                 />
               </div>
             </div>
 
             {(mixtoInvalido || efectivoInsuficiente || vuelto > 0) && (
-              <div className="flex items-center justify-between pt-1 border-t border-[#252B3B] text-[11px] font-mono">
+              <div className="flex items-center justify-between pt-1 border-t border-slate-200 text-[11px] font-mono">
                 {mixtoInvalido ? (
-                  <span className="text-amber-400">
+                  <span className="text-amber-700 font-sans font-semibold">
                     El monto QR debe ser mayor a 0 y menor al total
                   </span>
                 ) : efectivoInsuficiente ? (
-                  <span className="text-rose-400">
+                  <span className="text-rose-700 font-bold">
                     Faltan Bs. {(saldoEfectivoRequerido - (efectivoValidoNum ? efectivoIngresado : 0)).toFixed(2)} en efectivo
                   </span>
                 ) : (
                   <>
-                    <span className="text-emerald-400 font-sans font-semibold">Vuelto:</span>
-                    <span className="text-emerald-300 font-bold">Bs. {vuelto.toFixed(2)}</span>
+                    <span className="text-emerald-700 font-sans font-bold">Vuelto:</span>
+                    <span className="text-emerald-800 font-bold">Bs. {vuelto.toFixed(2)}</span>
                   </>
                 )}
               </div>
@@ -709,22 +733,23 @@ export function TicketCobroPanel({
           </div>
         )}
 
+        {/* Tecla Maestra de Cobro (sin transición de color para respuesta instantánea) */}
         <button
           type="button"
           disabled={!puedeCobrar}
           onClick={handleConfirmarCobro}
-          className={`w-full h-12 rounded-xl font-bold text-sm uppercase tracking-wider flex items-center justify-center gap-2 transition-all active:scale-[0.99] cursor-pointer ${
+          className={`w-full h-12 rounded-lg font-bold text-sm uppercase tracking-wider flex items-center justify-center gap-2 transition-transform active:translate-y-[1px] cursor-pointer shadow-sm ${
             !puedeCobrar
-              ? "bg-[#1A1F2B] text-[#5D667A] cursor-not-allowed border border-[#252B3B]"
+              ? "bg-slate-200 text-slate-400 cursor-not-allowed border border-slate-300 shadow-none"
               : metodoPago === "QR"
-              ? "bg-sky-500 hover:bg-sky-400 text-[#0E1117] shadow-lg shadow-sky-500/15"
-              : "bg-emerald-500 hover:bg-emerald-400 text-[#0E1117] shadow-lg shadow-emerald-500/15"
+              ? "bg-sky-700 hover:bg-sky-600 text-white"
+              : "bg-emerald-600 hover:bg-emerald-500 text-white"
           }`}
         >
           <Check className="w-4 h-4" strokeWidth={2.5} />
           <span>{getCheckoutLabel()}</span>
           {puedeCobrar && (
-            <kbd className="hidden xl:inline-block ml-1 text-[10px] font-mono px-1.5 py-0.5 rounded bg-black/20 text-[#0E1117]">
+            <kbd className="hidden xl:inline-block ml-1 text-[10px] font-mono px-1.5 py-0.5 rounded bg-black/20 text-white">
               F2
             </kbd>
           )}
@@ -732,15 +757,15 @@ export function TicketCobroPanel({
 
         {ultimoTicketGenerado && !(lines.length === 0 && showPostSaleBanner) && (
           <div className="flex items-center justify-between text-[11px] pt-0.5 px-0.5">
-            <span className="text-[#5D667A] font-mono tabular-nums">
+            <span className="text-slate-500 font-mono tabular-nums">
               Último: #{ultimoTicketGenerado.nroTicket} · Bs. {ultimoTicketGenerado.total.toFixed(2)}
             </span>
             <button
               type="button"
               onClick={onOpenAnularUltimo}
-              className="text-[#8B95A9] hover:text-rose-400 flex items-center gap-1 cursor-pointer transition-colors"
+              className="text-slate-600 hover:text-rose-700 font-semibold flex items-center gap-1 cursor-pointer transition-colors"
             >
-              <RotateCcw className="w-3 h-3 text-rose-400" strokeWidth={1.75} />
+              <RotateCcw className="w-3 h-3 text-rose-600" strokeWidth={1.75} />
               <span>Anular último</span>
             </button>
           </div>

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import {
   ArrowUpRight,
   Receipt,
@@ -51,54 +51,75 @@ export function HeaderBolsillos({
 }: HeaderBolsillosProps) {
   const [saldosVisibles, setSaldosVisibles] = useState(false);
   const [isParkedOpen, setIsParkedOpen] = useState(false);
+  const [horaActual, setHoraActual] = useState<string>("");
+
+  useEffect(() => {
+    const updateClock = () => {
+      const now = new Date();
+      setHoraActual(
+        now.toLocaleTimeString("es-BO", { hour: "2-digit", minute: "2-digit" })
+      );
+    };
+    const timer0 = setTimeout(updateClock, 0);
+    const interval = setInterval(updateClock, 30000);
+    return () => {
+      clearTimeout(timer0);
+      clearInterval(interval);
+    };
+  }, []);
 
   return (
-    <header className="h-12 px-3.5 bg-[#0E1117] border-b border-[#252B3B] flex items-center justify-between gap-2.5 select-none shrink-0 z-30 relative">
-      {/* 1. Identidad Café Bistró & Estado de Turno */}
+    <header className="h-12 px-3.5 bg-[#162032] text-white border-b border-slate-800 flex items-center justify-between gap-2.5 select-none shrink-0 z-30 relative shadow-sm">
+      {/* 1. Identidad de Caja Comercial & Operador */}
       <div className="flex items-center gap-2 min-w-0">
         <div
           className={`w-2 h-2 rounded-full shrink-0 ${
             turnoCerrado
-              ? "bg-amber-400 shadow-[0_0_8px_#F59E0B]"
-              : "bg-emerald-400 shadow-[0_0_8px_#10B981]"
+              ? "bg-amber-400 shadow-[0_0_6px_#F59E0B]"
+              : "bg-emerald-400 shadow-[0_0_6px_#34D399]"
           }`}
         />
-        <span className="text-sm font-semibold tracking-tight text-[#E6EAF2] whitespace-nowrap">
-          Eben Ezer
+        <span className="text-sm font-bold tracking-tight text-white whitespace-nowrap">
+          EBEN EZER
         </span>
-        <span className="hidden xl:inline-block text-[10px] font-medium uppercase tracking-wider text-amber-300/90 bg-amber-500/10 border border-amber-500/25 px-1.5 py-0.5 rounded">
-          Bistró
+        <span className="hidden xl:inline-block text-[10px] font-mono font-semibold uppercase tracking-wider text-slate-300 bg-slate-800 border border-slate-700 px-1.5 py-0.5 rounded">
+          CAJA 01 · BISTRÓ
         </span>
-        <span className="hidden sm:inline-flex items-center text-[11px] text-[#8B95A9] bg-[#151922] border border-[#252B3B] px-2 py-0.5 rounded-md truncate max-w-[140px]">
+        <span className="hidden sm:inline-flex items-center text-[11px] font-medium text-slate-200 bg-slate-800/80 border border-slate-700 px-2 py-0.5 rounded truncate max-w-[140px]">
           {cajeraNombre}
         </span>
+        {horaActual && (
+          <span className="hidden 2xl:inline-block text-[11px] font-mono text-slate-400 tabular-nums">
+            {horaActual}
+          </span>
+        )}
         {turnoCerrado && (
-          <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-amber-500/15 text-amber-400 border border-amber-500/30">
+          <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-amber-500 text-slate-950">
             Cerrado
           </span>
         )}
       </div>
 
-      {/* 2. Dos Bolsillos Digitales con Toggle de Privacidad */}
-      <div className="flex items-center gap-1.5 bg-[#131720] border border-[#252B3B] rounded-lg px-2.5 py-1">
+      {/* 2. Bolsillos de Tesorería con Privacidad en Mostrador */}
+      <div className="flex items-center gap-1.5 bg-[#0F172A] border border-slate-700 rounded-md px-2.5 py-1">
         <div className="flex items-center gap-1.5 px-1">
           <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 shrink-0" />
-          <span className="text-[10px] font-semibold uppercase tracking-wider text-[#8B95A9]">
+          <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
             Efectivo
           </span>
-          <span className="text-xs font-bold font-mono tabular-nums text-[#E6EAF2] min-w-[66px] text-right">
+          <span className="text-xs font-bold font-mono tabular-nums text-emerald-300 min-w-[66px] text-right">
             {saldosVisibles ? `Bs. ${saldoEfectivo.toFixed(2)}` : "Bs. ••••"}
           </span>
         </div>
 
-        <div className="h-4 w-[1px] bg-[#252B3B]" />
+        <div className="h-4 w-[1px] bg-slate-700" />
 
         <div className="flex items-center gap-1.5 px-1">
           <span className="w-1.5 h-1.5 rounded-full bg-sky-400 shrink-0" />
-          <span className="text-[10px] font-semibold uppercase tracking-wider text-[#8B95A9]">
+          <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
             QR
           </span>
-          <span className="text-xs font-bold font-mono tabular-nums text-[#E6EAF2] min-w-[62px] text-right">
+          <span className="text-xs font-bold font-mono tabular-nums text-sky-300 min-w-[62px] text-right">
             {saldosVisibles ? `Bs. ${saldoQr.toFixed(2)}` : "Bs. ••••"}
           </span>
         </div>
@@ -107,7 +128,7 @@ export function HeaderBolsillos({
           type="button"
           onClick={() => setSaldosVisibles((v) => !v)}
           title={saldosVisibles ? "Ocultar saldos en mostrador" : "Mostrar saldos de caja"}
-          className="ml-0.5 p-1 rounded text-[#5D667A] hover:text-[#E6EAF2] hover:bg-[#1A1F2B] transition-colors cursor-pointer"
+          className="ml-0.5 p-1 rounded text-slate-400 hover:text-white hover:bg-slate-800 transition-colors cursor-pointer"
         >
           {saldosVisibles ? (
             <EyeOff className="w-3.5 h-3.5" strokeWidth={1.75} />
@@ -117,26 +138,25 @@ export function HeaderBolsillos({
         </button>
       </div>
 
-      {/* 3. Herramientas Operativas + Sonido + En Espera */}
+      {/* 3. Barra de Acciones Operativas */}
       <div className="flex items-center gap-1.5">
-        {/* Pedidos en espera (estilo Supermercado) */}
         {parkedTickets.length > 0 && (
           <div className="relative">
             <button
               type="button"
               onClick={() => setIsParkedOpen((o) => !o)}
-              className="h-8 px-2.5 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-xs font-semibold text-amber-300 flex items-center gap-1.5 transition-colors cursor-pointer"
+              className="h-8 px-2.5 rounded-md bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer"
             >
               <PauseCircle className="w-3.5 h-3.5" />
               <span className="hidden md:inline">Espera</span>
-              <span className="h-4 min-w-[16px] px-1 rounded-full bg-amber-400 text-[#0E1117] text-[10px] font-mono font-bold flex items-center justify-center tabular-nums">
+              <span className="h-4 min-w-[16px] px-1 rounded-full bg-slate-950 text-amber-400 text-[10px] font-mono font-bold flex items-center justify-center tabular-nums">
                 {parkedTickets.length}
               </span>
             </button>
 
             {isParkedOpen && (
-              <div className="absolute right-0 mt-2 w-72 bg-[#131720] border border-[#252B3B] rounded-xl shadow-2xl p-2 space-y-1.5 z-50">
-                <div className="px-2 py-1 text-[10px] font-semibold uppercase tracking-wider text-[#8B95A9] flex justify-between">
+              <div className="absolute right-0 mt-2 w-72 bg-white text-slate-900 border border-slate-300 rounded-lg shadow-xl p-2 space-y-1.5 z-50">
+                <div className="px-2 py-1 text-[10px] font-bold uppercase tracking-wider text-slate-500 flex justify-between border-b border-slate-200">
                   <span>Pedidos en Espera</span>
                   <span>1 toque para retomar</span>
                 </div>
@@ -146,7 +166,7 @@ export function HeaderBolsillos({
                   return (
                     <div
                       key={pk.id}
-                      className="flex items-center justify-between gap-2 p-2 rounded-lg bg-[#1A1F2B] border border-[#252B3B] hover:border-amber-500/40"
+                      className="flex items-center justify-between gap-2 p-2 rounded-md bg-slate-50 border border-slate-200 hover:border-sky-500"
                     >
                       <button
                         type="button"
@@ -156,11 +176,11 @@ export function HeaderBolsillos({
                         }}
                         className="flex-1 text-left cursor-pointer min-w-0"
                       >
-                        <div className="flex items-center gap-1.5 text-xs font-semibold text-[#E6EAF2] truncate">
-                          <Play className="w-3 h-3 text-emerald-400 shrink-0" />
+                        <div className="flex items-center gap-1.5 text-xs font-bold text-slate-900 truncate">
+                          <Play className="w-3 h-3 text-emerald-600 shrink-0" />
                           <span className="truncate">{pk.label}</span>
                         </div>
-                        <div className="text-[10px] font-mono text-[#8B95A9] tabular-nums mt-0.5">
+                        <div className="text-[10px] font-mono text-slate-600 tabular-nums mt-0.5">
                           {count} uds. · Bs. {total.toFixed(2)} ·{" "}
                           {pk.modalidad === "PARA_LLEVAR" ? "Llevar" : "Local"}
                         </div>
@@ -169,7 +189,7 @@ export function HeaderBolsillos({
                         type="button"
                         onClick={() => onDeleteParked(pk.id)}
                         title="Descartar pedido en espera"
-                        className="p-1.5 rounded text-[#5D667A] hover:text-rose-400 hover:bg-rose-500/10 cursor-pointer"
+                        className="p-1.5 rounded text-slate-400 hover:text-rose-600 hover:bg-rose-50 cursor-pointer"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>
@@ -185,10 +205,10 @@ export function HeaderBolsillos({
           type="button"
           onClick={onToggleSound}
           title={soundEnabled ? "Silenciar sonido de caja" : "Activar sonido de caja"}
-          className={`h-8 w-8 rounded-lg border flex items-center justify-center transition-colors cursor-pointer ${
+          className={`h-8 w-8 rounded-md border flex items-center justify-center transition-colors cursor-pointer ${
             soundEnabled
-              ? "bg-[#1A1F2B] border-[#252B3B] text-emerald-400 hover:bg-[#222838]"
-              : "bg-[#131720] border-[#252B3B] text-[#5D667A] hover:text-[#8B95A9]"
+              ? "bg-slate-800 border-slate-700 text-emerald-400 hover:bg-slate-700"
+              : "bg-slate-900 border-slate-800 text-slate-500 hover:text-slate-300"
           }`}
         >
           {soundEnabled ? (
@@ -202,7 +222,7 @@ export function HeaderBolsillos({
           type="button"
           onClick={onOpenSalida}
           disabled={turnoCerrado}
-          className="h-8 px-2.5 rounded-lg bg-[#1A1F2B] hover:bg-[#222838] border border-[#252B3B] hover:border-[#323A4F] disabled:opacity-40 text-xs font-medium text-[#E6EAF2] flex items-center gap-1.5 transition-colors cursor-pointer"
+          className="h-8 px-2.5 rounded-md bg-slate-800 hover:bg-slate-700 border border-slate-700 disabled:opacity-40 text-xs font-medium text-slate-100 flex items-center gap-1.5 transition-colors cursor-pointer"
         >
           <ArrowUpRight className="w-3.5 h-3.5 text-rose-400" strokeWidth={2} />
           <span className="hidden md:inline">Salida</span>
@@ -212,11 +232,11 @@ export function HeaderBolsillos({
           type="button"
           onClick={onOpenCintaTestigo}
           title="Historial de ventas y movimientos (F4)"
-          className="h-8 px-2.5 rounded-lg bg-[#1A1F2B] hover:bg-[#222838] border border-[#252B3B] hover:border-[#323A4F] text-xs font-medium text-[#E6EAF2] flex items-center gap-1.5 transition-colors cursor-pointer"
+          className="h-8 px-2.5 rounded-md bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-medium text-slate-100 flex items-center gap-1.5 transition-colors cursor-pointer"
         >
-          <Receipt className="w-3.5 h-3.5 text-[#8B95A9]" strokeWidth={1.75} />
+          <Receipt className="w-3.5 h-3.5 text-slate-300" strokeWidth={1.75} />
           <span className="hidden md:inline">Historial</span>
-          <kbd className="hidden xl:inline-block text-[9px] font-mono text-[#5D667A] bg-[#131720] px-1 rounded border border-[#252B3B]">
+          <kbd className="hidden xl:inline-block text-[9px] font-mono text-slate-400 bg-slate-900 px-1 rounded border border-slate-700">
             F4
           </kbd>
         </button>
@@ -225,19 +245,16 @@ export function HeaderBolsillos({
           type="button"
           onClick={onOpenPendientes}
           title="Fotos de recibos pendientes"
-          className={`h-8 px-2.5 rounded-lg border text-xs font-medium flex items-center gap-1.5 transition-colors cursor-pointer ${
+          className={`h-8 px-2.5 rounded-md border text-xs font-medium flex items-center gap-1.5 transition-colors cursor-pointer ${
             pendientesCount > 0
-              ? "bg-rose-500/10 border-rose-500/35 text-rose-300 hover:bg-rose-500/15"
-              : "bg-[#1A1F2B] hover:bg-[#222838] border-[#252B3B] hover:border-[#323A4F] text-[#8B95A9] hover:text-[#E6EAF2]"
+              ? "bg-rose-600 border-rose-500 text-white hover:bg-rose-500"
+              : "bg-slate-800 hover:bg-slate-700 border-slate-700 text-slate-200"
           }`}
         >
-          <Camera
-            className={`w-3.5 h-3.5 ${pendientesCount > 0 ? "text-rose-400" : "text-[#8B95A9]"}`}
-            strokeWidth={1.75}
-          />
+          <Camera className="w-3.5 h-3.5" strokeWidth={1.75} />
           <span className="hidden lg:inline">Recibos</span>
           {pendientesCount > 0 && (
-            <span className="h-4 min-w-[16px] px-1 rounded-full bg-rose-500 text-[#0E1117] text-[10px] font-mono font-bold flex items-center justify-center tabular-nums">
+            <span className="h-4 min-w-[16px] px-1 rounded-full bg-white text-rose-700 text-[10px] font-mono font-bold flex items-center justify-center tabular-nums">
               {pendientesCount}
             </span>
           )}
@@ -246,7 +263,7 @@ export function HeaderBolsillos({
         <button
           type="button"
           onClick={onOpenCierreCiego}
-          className="h-8 px-2.5 rounded-lg bg-[#1A1F2B] hover:bg-[#222838] border border-[#252B3B] hover:border-amber-500/40 text-xs font-medium text-[#E6EAF2] flex items-center gap-1.5 transition-colors cursor-pointer"
+          className="h-8 px-2.5 rounded-md bg-slate-800 hover:bg-slate-700 border border-slate-700 hover:border-amber-400/60 text-xs font-medium text-slate-100 flex items-center gap-1.5 transition-colors cursor-pointer"
         >
           <Lock className="w-3.5 h-3.5 text-amber-400" strokeWidth={1.75} />
           <span className="hidden sm:inline">{turnoCerrado ? "Abrir Turno" : "Cierre Z"}</span>

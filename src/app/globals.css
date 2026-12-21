@@ -6,15 +6,14 @@
 }
 
 :root {
-  --canvas: #0e1117;
-  --panel: #131720;
-  --surface: #1a1f2b;
-  --surface-hover: #222838;
-  --border-subtle: #252b3b;
-  --border-strong: #323a4f;
-  --text-primary: #e6eaf2;
-  --text-secondary: #8b95a9;
-  --text-muted: #5d667a;
+  --canvas: #edf1f6;
+  --surface: #ffffff;
+  --surface-muted: #f8fafc;
+  --header-navy: #162032;
+  --border-subtle: #cbd5e1;
+  --text-primary: #0f172a;
+  --text-secondary: #475569;
+  --text-muted: #64748b;
 }
 
 body {
@@ -27,15 +26,15 @@ body {
   -moz-osx-font-smoothing: grayscale;
 }
 
-/* Tipografía numérica tabular para escaneo rápido de precios y vueltos */
+/* Tipografía numérica tabular para escaneo instantáneo en caja */
 .tabular-nums {
   font-variant-numeric: tabular-nums;
 }
 
-/* Scrollbar sutil de baja distracción */
+/* Scrollbar discreta de sistema comercial */
 ::-webkit-scrollbar {
-  width: 5px;
-  height: 5px;
+  width: 6px;
+  height: 6px;
 }
 
 ::-webkit-scrollbar-track {
@@ -43,17 +42,17 @@ body {
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #252b3b;
+  background: #cbd5e1;
   border-radius: 9999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #353e54;
+  background: #94a3b8;
 }
 
 * {
   scrollbar-width: thin;
-  scrollbar-color: #252b3b transparent;
+  scrollbar-color: #cbd5e1 transparent;
 }
 
 .no-scrollbar::-webkit-scrollbar {

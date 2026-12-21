@@ -586,7 +586,7 @@ export function PosLayout({ initialData }: PosLayoutProps) {
     initialData.usuarios.find((u) => u.id === turno?.cajeraId)?.nombre || "Caja";
 
   return (
-    <div className="h-screen w-screen flex flex-col bg-[#0E1117] overflow-hidden text-[#E6EAF2] font-sans">
+    <div className="h-screen w-screen flex flex-col bg-[#EDF1F6] overflow-hidden text-[#0F172A] font-sans">
       <HeaderBolsillos
         saldoEfectivo={turno?.saldoEfectivoEsperado || 0}
         saldoQr={turno?.saldoQrAcumulado || 0}
@@ -605,15 +605,15 @@ export function PosLayout({ initialData }: PosLayoutProps) {
       />
 
       {turnoCerrado && (
-        <div className="px-4 py-2 bg-amber-500/15 border-b border-amber-500/35 flex items-center justify-between gap-3 text-xs shrink-0">
-          <div className="flex items-center gap-2 text-amber-300 font-medium">
-            <Lock className="w-4 h-4 shrink-0" />
+        <div className="px-4 py-2 bg-amber-100 border-b border-amber-300 flex items-center justify-between gap-3 text-xs shrink-0">
+          <div className="flex items-center gap-2 text-amber-900 font-semibold">
+            <Lock className="w-4 h-4 shrink-0 text-amber-700" />
             <span>El turno actual está cerrado. Abre un nuevo turno para continuar vendiendo.</span>
           </div>
           <button
             type="button"
             onClick={() => setIsCierreCiegoOpen(true)}
-            className="h-7 px-3 rounded-lg bg-amber-400 hover:bg-amber-300 text-[#0E1117] font-bold text-xs cursor-pointer shrink-0"
+            className="h-7 px-3 rounded-md bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs cursor-pointer shrink-0"
           >
             Abrir Nuevo Turno
           </button>
@@ -621,15 +621,15 @@ export function PosLayout({ initialData }: PosLayoutProps) {
       )}
 
       {errorBanner && (
-        <div className="px-4 py-2 bg-rose-500/15 border-b border-rose-500/35 flex items-center justify-between text-xs text-rose-300 shrink-0">
-          <div className="flex items-center gap-2 font-medium">
-            <AlertTriangle className="w-4 h-4 shrink-0" />
+        <div className="px-4 py-2 bg-rose-100 border-b border-rose-300 flex items-center justify-between text-xs text-rose-900 shrink-0">
+          <div className="flex items-center gap-2 font-semibold">
+            <AlertTriangle className="w-4 h-4 shrink-0 text-rose-700" />
             <span>{errorBanner}</span>
           </div>
           <button
             type="button"
             onClick={() => setErrorBanner(null)}
-            className="text-rose-200 hover:underline cursor-pointer"
+            className="text-rose-700 font-semibold hover:underline cursor-pointer"
           >
             Cerrar
           </button>
