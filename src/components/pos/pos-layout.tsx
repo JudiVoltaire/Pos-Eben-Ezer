@@ -500,10 +500,11 @@ export function PosLayout({ initialData }: PosLayoutProps) {
   const handleConfirmarSalida = async (data: RegistrarSalidaInput): Promise<boolean> => {
     const res = await registrarSalidaDinero(data);
     if (res.success && res.movimientoId) {
+      const esIngreso = data.tipo.startsWith("INGRESO_");
       setTurno((prev) => {
         let ef = prev.saldoEfectivoEsperado;
         let qr = prev.saldoQrAcumulado;
-        if (data.tipo === "INGRESO_CAMBIO") {
+        if (esIngreso) {
           if (data.bolsillo === "EFECTIVO_CAJON") ef += data.monto;
           else qr += data.monto;
         } else {
@@ -513,7 +514,7 @@ export function PosLayout({ initialData }: PosLayoutProps) {
         return { ...prev, saldoEfectivoEsperado: +ef.toFixed(2), saldoQrAcumulado: +qr.toFixed(2) };
       });
 
-      if (data.tipo === "GASTO_INSUMOS") {
+      if (data.tipo === "GASTO_INSUMOS" || data.tipo === "GASTO_SERVICIOS") {
         const nuevoPendiente: MovimientoCaja = {
           id: res.movimientoId,
           tipo: data.tipo,

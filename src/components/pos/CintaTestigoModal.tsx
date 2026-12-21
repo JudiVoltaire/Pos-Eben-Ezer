@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useMemo } from "react";
-import { X, Receipt, Download, Search, ArrowUpRight, RotateCcw } from "lucide-react";
+import { X, Receipt, Download, Search, ArrowUpRight, ArrowDownLeft, RotateCcw } from "lucide-react";
 import { EventoCinta, SnapshotTicket } from "./types";
 
 interface CintaTestigoModalProps {
@@ -17,7 +17,9 @@ export function CintaTestigoModal({
   eventos,
   onSolicitarAnulacion,
 }: CintaTestigoModalProps) {
-  const [filtro, setFiltro] = useState<"TODO" | "EFECTIVO" | "QR" | "SALIDAS">("TODO");
+  const [filtro, setFiltro] = useState<
+    "TODO" | "INGRESOS" | "MERCADO" | "PERSONAL" | "SERVICIOS" | "RETIRO" | "EFECTIVO" | "QR"
+  >("TODO");
   const [busqueda, setBusqueda] = useState("");
 
   const eventosFiltrados = useMemo(() => {
@@ -33,8 +35,16 @@ export function CintaTestigoModal({
           (ev.tipoEvento === "VENTA" && (ev.data.metodoPago === "QR" || ev.data.montoQr > 0)) ||
           (ev.tipoEvento === "MOVIMIENTO" && ev.data.bolsillo === "QR_BANCO");
         if (!match) return false;
-      } else if (filtro === "SALIDAS") {
-        if (ev.tipoEvento !== "MOVIMIENTO") return false;
+      } else if (filtro === "INGRESOS") {
+        if (ev.tipoEvento !== "MOVIMIENTO" || !ev.data.tipo.startsWith("INGRESO_")) return false;
+      } else if (filtro === "MERCADO") {
+        if (ev.tipoEvento !== "MOVIMIENTO" || ev.data.tipo !== "GASTO_INSUMOS") return false;
+      } else if (filtro === "PERSONAL") {
+        if (ev.tipoEvento !== "MOVIMIENTO" || ev.data.tipo !== "PAGO_PERSONAL") return false;
+      } else if (filtro === "SERVICIOS") {
+        if (ev.tipoEvento !== "MOVIMIENTO" || ev.data.tipo !== "GASTO_SERVICIOS") return false;
+      } else if (filtro === "RETIRO") {
+        if (ev.tipoEvento !== "MOVIMIENTO" || ev.data.tipo !== "RETIRO_BOVEDA") return false;
       }
 
       if (!q) return true;
@@ -45,7 +55,8 @@ export function CintaTestigoModal({
       }
       return (
         (ev.data.motivo || "").toLowerCase().includes(q) ||
-        (ev.data.notaOpcional || "").toLowerCase().includes(q)
+        (ev.data.notaOpcional || "").toLowerCase().includes(q) ||
+        (ev.data.receptorNombre || "").toLowerCase().includes(q)
       );
     });
   }, [eventos, filtro, busqueda]);
@@ -53,17 +64,50 @@ export function CintaTestigoModal({
   const resumen = useMemo(() => {
     let ventasTotal = 0;
     let ventasCount = 0;
-    let salidasTotal = 0;
-    for (const ev of eventosFiltrados) {
+    let ingresosExtra = 0;
+    let aportesInsumos = 0;
+    let mercadoTotal = 0;
+    let personalTotal = 0;
+    let serviciosTotal = 0;
+    let retiroTotal = 0;
+
+    for (const ev of eventos) {
       if (ev.tipoEvento === "VENTA") {
         ventasTotal += ev.data.totalFinal || 0;
         ventasCount += 1;
-      } else if (ev.data.tipo !== "INGRESO_CAMBIO") {
-        salidasTotal += ev.data.monto || 0;
+      } else {
+        const m = ev.data;
+        if (m.tipo === "INGRESO_INSUMOS") {
+          ingresosExtra += m.monto || 0;
+          aportesInsumos += m.monto || 0;
+        } else if (m.tipo.startsWith("INGRESO_")) {
+          ingresosExtra += m.monto || 0;
+        } else if (m.tipo === "GASTO_INSUMOS") {
+          mercadoTotal += m.monto || 0;
+        } else if (m.tipo === "PAGO_PERSONAL") {
+          personalTotal += m.monto || 0;
+        } else if (m.tipo === "GASTO_SERVICIOS") {
+          serviciosTotal += m.monto || 0;
+        } else if (m.tipo === "RETIRO_BOVEDA") {
+          retiroTotal += m.monto || 0;
+        }
       }
     }
-    return { ventasTotal, ventasCount, salidasTotal };
-  }, [eventosFiltrados]);
+    const egresosNegocio = mercadoTotal + personalTotal + serviciosTotal;
+    const saldoInsumos = +(aportesInsumos - mercadoTotal).toFixed(2);
+    return {
+      ventasTotal,
+      ventasCount,
+      ingresosExtra,
+      aportesInsumos,
+      mercadoTotal,
+      personalTotal,
+      serviciosTotal,
+      retiroTotal,
+      egresosNegocio,
+      saldoInsumos,
+    };
+  }, [eventos]);
 
   if (!isOpen) return null;
 
@@ -90,13 +134,14 @@ export function CintaTestigoModal({
         ].join(",");
       } else {
         const m = ev.data;
+        const esIngreso = m.tipo.startsWith("INGRESO_");
         return [
-          m.tipo === "INGRESO_CAMBIO" ? "INGRESO" : "SALIDA",
+          esIngreso ? "INGRESO" : "EGRESO",
           escapeCsv(m.tipo),
           escapeCsv(m.fechaHora),
-          m.monto,
+          esIngreso ? m.monto : -m.monto,
           m.bolsillo,
-          escapeCsv(`${m.motivo} (Receptor: ${m.receptorNombre || "Personal"})`),
+          escapeCsv(`${m.motivo}${m.notaOpcional ? ` - ${m.notaOpcional}` : ""} (Resp: ${m.receptorNombre || "Personal"})`),
         ].join(",");
       }
     });
@@ -146,18 +191,22 @@ export function CintaTestigoModal({
         </div>
 
         <div className="px-4 py-2.5 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 shrink-0">
-          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+          <div className="flex flex-wrap items-center gap-1">
             {[
               { id: "TODO" as const, label: "Todo" },
+              { id: "INGRESOS" as const, label: "+ Ingresos" },
+              { id: "MERCADO" as const, label: "Mercado" },
+              { id: "PERSONAL" as const, label: "Personal" },
+              { id: "SERVICIOS" as const, label: "Servicios" },
+              { id: "RETIRO" as const, label: "Retiro Dueña" },
               { id: "EFECTIVO" as const, label: "Efectivo" },
-              { id: "QR" as const, label: "QR / Banco" },
-              { id: "SALIDAS" as const, label: "Movimientos" },
+              { id: "QR" as const, label: "QR" },
             ].map((f) => (
               <button
                 key={f.id}
                 type="button"
                 onClick={() => setFiltro(f.id)}
-                className={`h-7 px-2.5 rounded-md text-xs font-semibold cursor-pointer border transition-colors ${
+                className={`h-7 px-2 rounded-md text-[11px] font-semibold cursor-pointer border transition-colors ${
                   filtro === f.id
                     ? "bg-[#162032] border-[#162032] text-white"
                     : "bg-white border-slate-300 text-slate-600 hover:bg-slate-100"
@@ -168,26 +217,49 @@ export function CintaTestigoModal({
             ))}
           </div>
 
-          <div className="relative w-full sm:w-48">
+          <div className="relative w-full sm:w-44">
             <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               type="text"
               value={busqueda}
               onChange={(e) => setBusqueda(e.target.value)}
-              placeholder="#ticket o plato..."
+              placeholder="#ticket, persona..."
               className="w-full h-7 pl-8 pr-2.5 bg-white border border-slate-300 rounded-md text-xs text-slate-900 placeholder-slate-400 focus:outline-none focus:border-sky-600"
             />
           </div>
         </div>
 
-        <div className="px-4 py-2 bg-slate-100 border-b border-slate-200 flex items-center justify-between text-[11px] font-mono tabular-nums text-slate-600 shrink-0">
+        <div className="px-4 py-2 bg-slate-100 border-b border-slate-200 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-[11px] font-mono tabular-nums text-slate-700 shrink-0">
           <span>
-            {resumen.ventasCount} ventas ·{" "}
+            Ventas ({resumen.ventasCount}):{" "}
             <strong className="text-emerald-700">Bs. {resumen.ventasTotal.toFixed(2)}</strong>
           </span>
-          {resumen.salidasTotal > 0 && (
+          {resumen.ingresosExtra > 0 && (
             <span>
-              Salidas: <strong className="text-rose-700">-Bs. {resumen.salidasTotal.toFixed(2)}</strong>
+              + Ing. Extra: <strong className="text-emerald-700">+Bs. {resumen.ingresosExtra.toFixed(2)}</strong>
+            </span>
+          )}
+          {resumen.mercadoTotal > 0 && (
+            <span>
+              Mercado: <strong className="text-amber-800">-Bs. {resumen.mercadoTotal.toFixed(2)}</strong>
+            </span>
+          )}
+          {(resumen.personalTotal + resumen.serviciosTotal) > 0 && (
+            <span>
+              Pers./Serv.:{" "}
+              <strong className="text-rose-700">
+                -Bs. {(resumen.personalTotal + resumen.serviciosTotal).toFixed(2)}
+              </strong>
+            </span>
+          )}
+          {resumen.retiroTotal > 0 && (
+            <span>
+              Retiro Dueña: <strong className="text-violet-700">-Bs. {resumen.retiroTotal.toFixed(2)}</strong>
+            </span>
+          )}
+          {resumen.aportesInsumos > 0 && (
+            <span className="px-2 py-0.5 rounded bg-emerald-50 border border-emerald-300 text-emerald-900 font-bold">
+              Fondo Insumos: Bs. {resumen.saldoInsumos.toFixed(2)}
             </span>
           )}
         </div>
@@ -307,23 +379,54 @@ export function CintaTestigoModal({
                 );
               } else {
                 const m = ev.data;
-                const esIngreso = m.tipo === "INGRESO_CAMBIO";
+                const esIngreso = m.tipo.startsWith("INGRESO_");
+                const etiqueta =
+                  m.tipo === "INGRESO_INSUMOS"
+                    ? "APORTE INSUMOS"
+                    : m.tipo === "INGRESO_CAMBIO"
+                    ? "INGRESO CAMBIO"
+                    : m.tipo === "INGRESO_OTRO"
+                    ? "INGRESO"
+                    : m.tipo === "GASTO_INSUMOS"
+                    ? "MERCADO"
+                    : m.tipo === "PAGO_PERSONAL"
+                    ? "PERSONAL / PROV."
+                    : m.tipo === "GASTO_SERVICIOS"
+                    ? "SERVICIOS"
+                    : "RETIRO DUEÑA";
+                const borderClass = esIngreso
+                  ? "border-l-emerald-600"
+                  : m.tipo === "GASTO_INSUMOS"
+                  ? "border-l-amber-500"
+                  : m.tipo === "RETIRO_BOVEDA"
+                  ? "border-l-violet-600"
+                  : "border-l-rose-600";
+
                 return (
                   <div
                     key={`m-${m.id || idx}`}
-                    className={`bg-white border border-slate-300 border-l-4 ${
-                      esIngreso ? "border-l-emerald-600" : "border-l-rose-600"
-                    } rounded-lg p-3 font-mono text-xs flex items-start justify-between gap-3 shadow-xs`}
+                    className={`bg-white border border-slate-300 border-l-4 ${borderClass} rounded-lg p-3 font-mono text-xs flex items-start justify-between gap-3 shadow-xs`}
                   >
                     <div className="flex items-start gap-2">
-                      <ArrowUpRight
-                        className={`w-4 h-4 shrink-0 mt-0.5 ${
-                          esIngreso ? "text-emerald-600" : "text-rose-600"
-                        }`}
-                      />
+                      {esIngreso ? (
+                        <ArrowDownLeft className="w-4 h-4 shrink-0 mt-0.5 text-emerald-600" />
+                      ) : (
+                        <ArrowUpRight
+                          className={`w-4 h-4 shrink-0 mt-0.5 ${
+                            m.tipo === "RETIRO_BOVEDA"
+                              ? "text-violet-600"
+                              : m.tipo === "GASTO_INSUMOS"
+                              ? "text-amber-600"
+                              : "text-rose-600"
+                          }`}
+                        />
+                      )}
                       <div>
                         <div className="font-bold text-slate-900 text-xs">
-                          {esIngreso ? "INGRESO" : "SALIDA"}: {m.motivo}
+                          <span className="text-[10px] mr-1.5 px-1.5 py-0.5 rounded bg-slate-100 border border-slate-200 text-slate-700">
+                            {etiqueta}
+                          </span>
+                          {m.motivo}
                         </div>
                         <div className="text-[11px] text-slate-600 mt-0.5">
                           {m.bolsillo === "EFECTIVO_CAJON" ? "Efectivo" : "QR / Banco"} ·{" "}

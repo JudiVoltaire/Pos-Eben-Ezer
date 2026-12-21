@@ -14,6 +14,16 @@ export interface ReporteZ {
   diferenciaEfectivo: number;
   saldoQrAcumulado: number;
   totalVentasRealizadas: number;
+  totalVentasEfectivo?: number;
+  totalVentasQr?: number;
+  totalIngresosInsumos?: number;
+  totalIngresosCambio?: number;
+  totalIngresosOtros?: number;
+  totalMercado?: number;
+  totalPersonal?: number;
+  totalServicios?: number;
+  totalRetiroDuena?: number;
+  saldoFondoInsumos?: number;
   totalPlatosBase: number;
   totalExtras: number;
   totalRecaudadoGeneral: number;
@@ -235,6 +245,69 @@ export function CierreCajaModal({
                     <span>TOTAL VENDIDO ({reporteZ.totalVentasRealizadas} tickets):</span>
                     <span>Bs. {reporteZ.totalRecaudadoGeneral.toFixed(2)}</span>
                   </div>
+                  {(reporteZ.totalIngresosInsumos || 0) +
+                    (reporteZ.totalIngresosCambio || 0) +
+                    (reporteZ.totalIngresosOtros || 0) >
+                    0 && (
+                    <div className="pt-1.5 mt-1 border-t border-dotted border-slate-300 space-y-0.5 text-emerald-800">
+                      {(reporteZ.totalIngresosInsumos || 0) > 0 && (
+                        <div className="flex justify-between">
+                          <span>+ Aportes p/ Insumos:</span>
+                          <span>+Bs. {(reporteZ.totalIngresosInsumos || 0).toFixed(2)}</span>
+                        </div>
+                      )}
+                      {(reporteZ.totalIngresosCambio || 0) > 0 && (
+                        <div className="flex justify-between">
+                          <span>+ Ingreso Cambio:</span>
+                          <span>+Bs. {(reporteZ.totalIngresosCambio || 0).toFixed(2)}</span>
+                        </div>
+                      )}
+                      {(reporteZ.totalIngresosOtros || 0) > 0 && (
+                        <div className="flex justify-between">
+                          <span>+ Otros Ingresos:</span>
+                          <span>+Bs. {(reporteZ.totalIngresosOtros || 0).toFixed(2)}</span>
+                        </div>
+                      )}
+                    </div>
+                  )}
+                  {(reporteZ.totalMercado || 0) +
+                    (reporteZ.totalPersonal || 0) +
+                    (reporteZ.totalServicios || 0) +
+                    (reporteZ.totalRetiroDuena || 0) >
+                    0 && (
+                    <div className="pt-1.5 mt-1 border-t border-dotted border-slate-300 space-y-0.5 text-rose-800">
+                      {(reporteZ.totalMercado || 0) > 0 && (
+                        <div className="flex justify-between">
+                          <span>− Mercado / Insumos:</span>
+                          <span>−Bs. {(reporteZ.totalMercado || 0).toFixed(2)}</span>
+                        </div>
+                      )}
+                      {(reporteZ.totalPersonal || 0) > 0 && (
+                        <div className="flex justify-between">
+                          <span>− Personal / Proveedores:</span>
+                          <span>−Bs. {(reporteZ.totalPersonal || 0).toFixed(2)}</span>
+                        </div>
+                      )}
+                      {(reporteZ.totalServicios || 0) > 0 && (
+                        <div className="flex justify-between">
+                          <span>− Servicios / Operativo:</span>
+                          <span>−Bs. {(reporteZ.totalServicios || 0).toFixed(2)}</span>
+                        </div>
+                      )}
+                      {(reporteZ.totalRetiroDuena || 0) > 0 && (
+                        <div className="flex justify-between text-violet-800">
+                          <span>− Retiro Dueña / Pers.:</span>
+                          <span>−Bs. {(reporteZ.totalRetiroDuena || 0).toFixed(2)}</span>
+                        </div>
+                      )}
+                    </div>
+                  )}
+                  {(reporteZ.totalIngresosInsumos || 0) > 0 && (
+                    <div className="flex justify-between font-bold text-emerald-900 bg-emerald-50 border border-emerald-200 rounded px-2 py-1 mt-1.5">
+                      <span>Saldo Fondo Insumos:</span>
+                      <span>Bs. {(reporteZ.saldoFondoInsumos || 0).toFixed(2)}</span>
+                    </div>
+                  )}
                 </div>
 
                 <div className="space-y-0.5 pb-2.5 mb-2.5 border-b border-dashed border-slate-300 text-[11px] tabular-nums">

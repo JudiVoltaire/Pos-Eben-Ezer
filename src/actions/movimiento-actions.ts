@@ -6,10 +6,19 @@ import { eq, desc } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { despacharTestigoAsync } from "@/services/testigo-webhook";
 
+export type TipoMovimientoCaja =
+  | "INGRESO_INSUMOS"
+  | "INGRESO_CAMBIO"
+  | "INGRESO_OTRO"
+  | "GASTO_INSUMOS"
+  | "PAGO_PERSONAL"
+  | "GASTO_SERVICIOS"
+  | "RETIRO_BOVEDA";
+
 export interface RegistrarSalidaInput {
   turnoId: string;
   registradoPorId: string;
-  tipo: "GASTO_INSUMOS" | "RETIRO_BOVEDA" | "INGRESO_CAMBIO";
+  tipo: TipoMovimientoCaja;
   bolsillo: "EFECTIVO_CAJON" | "QR_BANCO";
   monto: number;
   motivo: string;
@@ -39,10 +48,12 @@ export async function registrarSalidaDinero(input: RegistrarSalidaInput) {
     }
 
     const estadoRendicion =
-      input.tipo === "GASTO_INSUMOS" ? "PENDIENTE_COMPROBANTE" : "NO_APLICA";
+      input.tipo === "GASTO_INSUMOS" || input.tipo === "GASTO_SERVICIOS"
+        ? "PENDIENTE_COMPROBANTE"
+        : "NO_APLICA";
 
     const movimientoId = crypto.randomUUID();
-    const signo = input.tipo === "INGRESO_CAMBIO" ? 1 : -1;
+    const signo = input.tipo.startsWith("INGRESO_") ? 1 : -1;
     const deltaEf = input.bolsillo === "EFECTIVO_CAJON" ? signo * input.monto : 0;
     const deltaQr = input.bolsillo === "QR_BANCO" ? signo * input.monto : 0;
 

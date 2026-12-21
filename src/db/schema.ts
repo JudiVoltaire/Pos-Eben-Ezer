@@ -76,7 +76,17 @@ export const movimientosCaja = sqliteTable("movimientos_caja", {
   id: text("id").primaryKey().$defaultFn(() => crypto.randomUUID()),
   turnoId: text("turno_id").notNull().references(() => turnosCaja.id),
   fechaHora: text("fecha_hora").default(sql`CURRENT_TIMESTAMP`),
-  tipo: text("tipo", { enum: ["GASTO_INSUMOS", "RETIRO_BOVEDA", "INGRESO_CAMBIO"] }).notNull(),
+  tipo: text("tipo", {
+    enum: [
+      "INGRESO_INSUMOS",
+      "INGRESO_CAMBIO",
+      "INGRESO_OTRO",
+      "GASTO_INSUMOS",
+      "PAGO_PERSONAL",
+      "GASTO_SERVICIOS",
+      "RETIRO_BOVEDA",
+    ],
+  }).notNull(),
   bolsillo: text("bolsillo", { enum: ["EFECTIVO_CAJON", "QR_BANCO"] }).notNull(),
   monto: real("monto").notNull(),
   motivo: text("motivo").notNull(),

@@ -126,11 +126,15 @@ export async function cerrarTurnoCaja(turnoId: string, efectivoContadoCiego: num
 
     let totalPlatosBase = 0;
     let totalExtras = 0;
+    let totalVentasEfectivo = 0;
+    let totalVentasQr = 0;
     const conteo: Record<string, { nombre: string; cantidad: number; total: number }> = {};
 
     for (const v of allVentas) {
       totalPlatosBase += v.subtotalBase;
       totalExtras += v.totalExtras;
+      totalVentasEfectivo += v.montoEfectivo;
+      totalVentasQr += v.montoQr;
 
       try {
         const snap = JSON.parse(v.snapshotTicketJson);
@@ -142,6 +146,40 @@ export async function cerrarTurnoCaja(turnoId: string, efectivoContadoCiego: num
           conteo[it.nombre].total += it.totalItem;
         }
       } catch {}
+    }
+
+    let totalIngresosInsumos = 0;
+    let totalIngresosCambio = 0;
+    let totalIngresosOtros = 0;
+    let totalMercado = 0;
+    let totalPersonal = 0;
+    let totalServicios = 0;
+    let totalRetiroDuena = 0;
+
+    for (const m of allMovimientos) {
+      switch (m.tipo) {
+        case "INGRESO_INSUMOS":
+          totalIngresosInsumos += m.monto;
+          break;
+        case "INGRESO_CAMBIO":
+          totalIngresosCambio += m.monto;
+          break;
+        case "INGRESO_OTRO":
+          totalIngresosOtros += m.monto;
+          break;
+        case "GASTO_INSUMOS":
+          totalMercado += m.monto;
+          break;
+        case "PAGO_PERSONAL":
+          totalPersonal += m.monto;
+          break;
+        case "GASTO_SERVICIOS":
+          totalServicios += m.monto;
+          break;
+        case "RETIRO_BOVEDA":
+          totalRetiroDuena += m.monto;
+          break;
+      }
     }
 
     const top5 = Object.values(conteo)
@@ -158,6 +196,16 @@ export async function cerrarTurnoCaja(turnoId: string, efectivoContadoCiego: num
       diferenciaEfectivo: diferencia,
       saldoQrAcumulado: turno.saldoQrAcumulado,
       totalVentasRealizadas: allVentas.length,
+      totalVentasEfectivo,
+      totalVentasQr,
+      totalIngresosInsumos,
+      totalIngresosCambio,
+      totalIngresosOtros,
+      totalMercado,
+      totalPersonal,
+      totalServicios,
+      totalRetiroDuena,
+      saldoFondoInsumos: +(totalIngresosInsumos - totalMercado).toFixed(2),
       totalPlatosBase,
       totalExtras,
       totalRecaudadoGeneral: allVentas.reduce((sum, v) => sum + v.totalFinal, 0),

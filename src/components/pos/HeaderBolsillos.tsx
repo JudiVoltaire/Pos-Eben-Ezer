@@ -2,7 +2,6 @@
 
 import React, { useState, useEffect } from "react";
 import {
-  ArrowUpRight,
   Receipt,
   Camera,
   Lock,
@@ -16,6 +15,7 @@ import {
   QrCode,
   BookOpen,
   RotateCcw,
+  ArrowLeftRight,
 } from "lucide-react";
 import { ParkedTicket, getLineTotal } from "./types";
 
@@ -262,10 +262,11 @@ export function HeaderBolsillos({
           type="button"
           onClick={onOpenSalida}
           disabled={turnoCerrado}
-          className="h-8 px-2.5 rounded-md bg-slate-800 hover:bg-slate-700 border border-slate-700 disabled:opacity-40 text-xs font-medium text-slate-100 flex items-center gap-1.5 transition-colors cursor-pointer"
+          title="Registrar ingresos y egresos de caja"
+          className="h-8 px-2.5 rounded-md bg-slate-800 hover:bg-slate-700 border border-slate-700 hover:border-amber-400/60 disabled:opacity-40 text-xs font-medium text-slate-100 flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap shrink-0"
         >
-          <ArrowUpRight className="w-3.5 h-3.5 text-rose-400" strokeWidth={2} />
-          <span className="hidden md:inline">Salida</span>
+          <ArrowLeftRight className="w-3.5 h-3.5 text-amber-400" strokeWidth={2} />
+          <span className="hidden md:inline">Caja ±</span>
         </button>
 
         <button

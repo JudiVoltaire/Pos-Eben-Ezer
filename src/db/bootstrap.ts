@@ -23,7 +23,7 @@ export interface ToppingSeed {
   precio: number;
 }
 
-export const CATALOGO_VERSION = "ebenezer_menu_v3_cafeteria_almuerzos";
+export const CATALOGO_VERSION = "ebenezer_menu_v4_equipo_y_caja";
 
 // PIN de 4 dígitos de todos los usuarios (fijo, sin edición desde la app por ahora)
 export const PIN_GENERAL = "2410";
@@ -255,19 +255,27 @@ async function runBootstrap(): Promise<void> {
     return;
   }
 
-  // 3. Sincronización idempotente del menú Eben Ezer preservando precios ya editados en Turso
+  // 3. Sincronización idempotente del equipo real y menú Eben Ezer preservando precios ya editados en Turso
   const statements: { sql: string; args: (string | number)[] }[] = [
     {
-      sql: `INSERT OR IGNORE INTO usuarios (id, nombre, rol, pin_4_digitos, activo) VALUES (?, ?, ?, ?, 1)`,
-      args: ["u-admin", "Dueña (Admin)", "ADMIN", PIN_GENERAL],
+      sql: `INSERT INTO usuarios (id, nombre, rol, pin_4_digitos, activo) VALUES (?, ?, ?, ?, 1)
+            ON CONFLICT(id) DO UPDATE SET nombre = excluded.nombre, rol = excluded.rol, pin_4_digitos = excluded.pin_4_digitos, activo = 1`,
+      args: ["u-admin", "Mirna (Dueña)", "ADMIN", PIN_GENERAL],
     },
     {
-      sql: `INSERT OR IGNORE INTO usuarios (id, nombre, rol, pin_4_digitos, activo) VALUES (?, ?, ?, ?, 1)`,
-      args: ["u-cajera", "Laura (Cajera)", "CAJERA", PIN_GENERAL],
+      sql: `INSERT INTO usuarios (id, nombre, rol, pin_4_digitos, activo) VALUES (?, ?, ?, ?, 1)
+            ON CONFLICT(id) DO UPDATE SET nombre = excluded.nombre, rol = excluded.rol, pin_4_digitos = excluded.pin_4_digitos, activo = 1`,
+      args: ["u-cajera", "Talyta (Cajera)", "CAJERA", PIN_GENERAL],
     },
     {
-      sql: `INSERT OR IGNORE INTO usuarios (id, nombre, rol, pin_4_digitos, activo) VALUES (?, ?, ?, ?, 1)`,
-      args: ["u-logistica", "María (Logística)", "LOGISTICA", PIN_GENERAL],
+      sql: `INSERT INTO usuarios (id, nombre, rol, pin_4_digitos, activo) VALUES (?, ?, ?, ?, 1)
+            ON CONFLICT(id) DO UPDATE SET nombre = excluded.nombre, rol = excluded.rol, pin_4_digitos = excluded.pin_4_digitos, activo = 1`,
+      args: ["u-logistica", "Keny (Operativo)", "LOGISTICA", PIN_GENERAL],
+    },
+    {
+      sql: `INSERT INTO usuarios (id, nombre, rol, pin_4_digitos, activo) VALUES (?, ?, ?, ?, 1)
+            ON CONFLICT(id) DO UPDATE SET nombre = excluded.nombre, rol = excluded.rol, pin_4_digitos = excluded.pin_4_digitos, activo = 1`,
+      args: ["u-juandedios", "Juan de Dios (Operativo)", "LOGISTICA", PIN_GENERAL],
     },
   ];
 
