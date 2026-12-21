@@ -9,6 +9,7 @@ import { ModalRendicionFoto } from "./ModalRendicionFoto";
 import { CintaTestigoModal } from "./CintaTestigoModal";
 import { CierreCajaModal } from "./CierreCajaModal";
 import { ModalAnularAdmin } from "./ModalAnularAdmin";
+import { ModalQrCobro } from "./ModalQrCobro";
 import {
   Categoria,
   EventoCinta,
@@ -22,6 +23,7 @@ import {
   Usuario,
   VentaRegistro,
   expandLinesToItems,
+  getLineTotal,
 } from "./types";
 import { playPosSound } from "@/utils/pos-sound";
 
@@ -130,6 +132,11 @@ export function PosLayout({ initialData }: PosLayoutProps) {
   const [isPendientesOpen, setIsPendientesOpen] = useState(false);
   const [isCintaTestigoOpen, setIsCintaTestigoOpen] = useState(false);
   const [isCierreCiegoOpen, setIsCierreCiegoOpen] = useState(false);
+  const [qrModalState, setQrModalState] = useState<{
+    monto: number;
+    canConfirm: boolean;
+    onConfirm?: () => Promise<void>;
+  } | null>(null);
   const [ticketAAnular, setTicketAAnular] = useState<{
     nroTicket: number;
     ventaId: string;
@@ -143,6 +150,7 @@ export function PosLayout({ initialData }: PosLayoutProps) {
     isPendientesOpen ||
     isCintaTestigoOpen ||
     isCierreCiegoOpen ||
+    qrModalState !== null ||
     ticketAAnular !== null;
 
   const turnoCerrado = turno?.estado === "CERRADO";
@@ -235,6 +243,7 @@ export function PosLayout({ initialData }: PosLayoutProps) {
         handleParkCurrentTicket();
       } else if (e.key === "Escape") {
         if (ticketAAnular) setTicketAAnular(null);
+        else if (qrModalState) setQrModalState(null);
         else if (isSalidaOpen) setIsSalidaOpen(false);
         else if (isPendientesOpen) setIsPendientesOpen(false);
         else if (isCintaTestigoOpen) setIsCintaTestigoOpen(false);
@@ -246,6 +255,7 @@ export function PosLayout({ initialData }: PosLayoutProps) {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [
     ticketAAnular,
+    qrModalState,
     isSalidaOpen,
     isPendientesOpen,
     isCintaTestigoOpen,
@@ -582,6 +592,7 @@ export function PosLayout({ initialData }: PosLayoutProps) {
   };
 
   const selectedLine = ticketLines.find((l) => l.lineId === selectedLineId) || null;
+  const ticketTotalActual = ticketLines.reduce((sum, l) => sum + getLineTotal(l), 0);
   const cajeraNombre =
     initialData.usuarios.find((u) => u.id === turno?.cajeraId)?.nombre || "Caja";
 
@@ -599,6 +610,12 @@ export function PosLayout({ initialData }: PosLayoutProps) {
         onResumeParked={handleResumeParked}
         onDeleteParked={handleDeleteParked}
         onOpenSalida={() => setIsSalidaOpen(true)}
+        onOpenQrCobro={() =>
+          setQrModalState({
+            monto: ticketTotalActual,
+            canConfirm: false,
+          })
+        }
         onOpenCintaTestigo={handleOpenCintaTestigo}
         onOpenPendientes={() => setIsPendientesOpen(true)}
         onOpenCierreCiego={() => setIsCierreCiegoOpen(true)}
@@ -683,6 +700,7 @@ export function PosLayout({ initialData }: PosLayoutProps) {
               total: ultimoTicket.total,
             })
           }
+          onOpenQrCobro={(opts) => setQrModalState(opts)}
           modalAbierto={modalAbierto}
         />
       </main>
@@ -732,6 +750,26 @@ export function PosLayout({ initialData }: PosLayoutProps) {
           onClose={() => setTicketAAnular(null)}
           ticket={ticketAAnular}
           onConfirmarAnulacion={handleConfirmarAnulacion}
+        />
+      )}
+
+      {qrModalState !== null && (
+        <ModalQrCobro
+          isOpen={qrModalState !== null}
+          onClose={() => setQrModalState(null)}
+          montoACobrar={qrModalState.monto}
+          clienteNombre={clienteNombre.trim() || undefined}
+          canConfirm={qrModalState.canConfirm}
+          isProcessing={isProcessingSale}
+          onConfirmarCobro={
+            qrModalState.onConfirm
+              ? async () => {
+                  const confirmFn = qrModalState.onConfirm;
+                  setQrModalState(null);
+                  if (confirmFn) await confirmFn();
+                }
+              : undefined
+          }
         />
       )}
     </div>

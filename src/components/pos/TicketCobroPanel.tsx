@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useCallback } from "react";
+import Image from "next/image";
 import {
   Trash2,
   Check,
@@ -54,6 +55,11 @@ interface TicketCobroPanelProps {
   showPostSaleBanner: boolean;
   onDismissPostSaleBanner: () => void;
   onOpenAnularUltimo: () => void;
+  onOpenQrCobro: (opts: {
+    monto: number;
+    canConfirm: boolean;
+    onConfirm: () => Promise<void>;
+  }) => void;
   modalAbierto: boolean;
 }
 
@@ -79,6 +85,7 @@ export function TicketCobroPanel({
   showPostSaleBanner,
   onDismissPostSaleBanner,
   onOpenAnularUltimo,
+  onOpenQrCobro,
   modalAbierto,
 }: TicketCobroPanelProps) {
   const [metodoPago, setMetodoPago] = useState<"EFECTIVO" | "QR" | "MIXTO">("EFECTIVO");
@@ -655,14 +662,45 @@ export function TicketCobroPanel({
 
         {/* Panel QR */}
         {metodoPago === "QR" && lines.length > 0 && (
-          <div className="h-12 px-3 rounded-lg bg-sky-50 border border-sky-300 flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <QrCode className="w-4 h-4 text-sky-700 shrink-0" strokeWidth={2} />
-              <span className="text-xs font-medium text-sky-900">Verificar abono QR en app bancaria</span>
+          <div className="p-2 rounded-lg bg-sky-50 border border-sky-300 flex items-center justify-between gap-2.5">
+            <button
+              type="button"
+              onClick={() =>
+                onOpenQrCobro({
+                  monto: totalFinal,
+                  canConfirm: puedeCobrar,
+                  onConfirm: handleConfirmarCobro,
+                })
+              }
+              title="Ampliar QR oficial para el cliente"
+              className="flex items-center gap-2.5 text-left group cursor-pointer min-w-0 flex-1"
+            >
+              <div className="w-10 h-10 rounded-md bg-white border border-sky-300 overflow-hidden shrink-0 flex items-center justify-center shadow-2xs group-hover:border-sky-600 transition-colors">
+                <Image
+                  src="/qr-cobro-ebenezer.jpg"
+                  alt="QR Cobro Eben Ezer"
+                  width={40}
+                  height={40}
+                  className="w-full h-full object-cover object-center"
+                />
+              </div>
+              <div className="min-w-0">
+                <div className="text-xs font-bold text-sky-900 group-hover:text-sky-700 truncate">
+                  Mostrar QR de Cobro
+                </div>
+                <div className="text-[10px] text-sky-700 truncate">
+                  Banco Ganadero · Toca para ampliar
+                </div>
+              </div>
+            </button>
+            <div className="text-right shrink-0">
+              <span className="text-[10px] font-bold uppercase tracking-wider text-sky-700 block leading-none">
+                Monto QR
+              </span>
+              <span className="text-base font-bold font-mono tabular-nums text-sky-900">
+                Bs. {totalFinal.toFixed(2)}
+              </span>
             </div>
-            <span className="text-base font-bold font-mono tabular-nums text-sky-900">
-              Bs. {totalFinal.toFixed(2)}
-            </span>
           </div>
         )}
 
@@ -672,6 +710,21 @@ export function TicketCobroPanel({
             <div className="flex items-center justify-between gap-2">
               <span className="font-medium text-slate-600">Parte por QR:</span>
               <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() =>
+                    onOpenQrCobro({
+                      monto: qrMixtoVal > 0 ? qrMixtoVal : totalFinal,
+                      canConfirm: puedeCobrar,
+                      onConfirm: handleConfirmarCobro,
+                    })
+                  }
+                  title="Mostrar QR oficial de la dueña"
+                  className="h-7 px-2 rounded bg-sky-700 hover:bg-sky-600 text-[11px] font-bold text-white flex items-center gap-1 cursor-pointer"
+                >
+                  <QrCode className="w-3 h-3" />
+                  <span>Ver QR</span>
+                </button>
                 <button
                   type="button"
                   onClick={() => setMontoQrMixtoStr((totalFinal / 2).toFixed(2))}

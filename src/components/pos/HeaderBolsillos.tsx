@@ -13,6 +13,7 @@ import {
   PauseCircle,
   Play,
   Trash2,
+  QrCode,
 } from "lucide-react";
 import { ParkedTicket, getLineTotal } from "./types";
 
@@ -28,6 +29,7 @@ interface HeaderBolsillosProps {
   onResumeParked: (parkedId: string) => void;
   onDeleteParked: (parkedId: string) => void;
   onOpenSalida: () => void;
+  onOpenQrCobro: () => void;
   onOpenCintaTestigo: () => void;
   onOpenPendientes: () => void;
   onOpenCierreCiego: () => void;
@@ -45,6 +47,7 @@ export function HeaderBolsillos({
   onResumeParked,
   onDeleteParked,
   onOpenSalida,
+  onOpenQrCobro,
   onOpenCintaTestigo,
   onOpenPendientes,
   onOpenCierreCiego,
@@ -216,6 +219,16 @@ export function HeaderBolsillos({
           ) : (
             <VolumeX className="w-3.5 h-3.5" strokeWidth={1.75} />
           )}
+        </button>
+
+        <button
+          type="button"
+          onClick={onOpenQrCobro}
+          title="Mostrar QR de cobro de la dueña"
+          className="h-8 px-2.5 rounded-md bg-slate-800 hover:bg-slate-700 border border-slate-700 hover:border-sky-400/60 text-xs font-medium text-slate-100 flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+        >
+          <QrCode className="w-3.5 h-3.5 text-sky-400 shrink-0" strokeWidth={2} />
+          <span className="hidden lg:inline">QR Cobro</span>
         </button>
 
         <button
