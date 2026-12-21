@@ -555,18 +555,21 @@ export function PosLayout({ initialData }: PosLayoutProps) {
     return null;
   };
 
-  const handleIniciarNuevoTurno = async (fondoInicial: number) => {
+  const handleIniciarNuevoTurno = async (
+    fondoInicialEfectivo: number,
+    fondoInicialQr: number
+  ) => {
     if (!turno) return;
-    const res = await abrirTurno(turno.cajeraId, fondoInicial);
+    const res = await abrirTurno(turno.cajeraId, fondoInicialEfectivo, fondoInicialQr);
     if (res.success && res.nuevoTurnoId) {
       setTurno({
         id: res.nuevoTurnoId,
         fechaApertura: new Date().toISOString(),
         fechaCierre: null,
         cajeraId: turno.cajeraId,
-        fondoInicialEfectivo: fondoInicial,
-        saldoEfectivoEsperado: fondoInicial,
-        saldoQrAcumulado: 0,
+        fondoInicialEfectivo,
+        saldoEfectivoEsperado: fondoInicialEfectivo,
+        saldoQrAcumulado: fondoInicialQr,
         efectivoContadoCiego: null,
         diferenciaEfectivo: null,
         estado: "ABIERTO",

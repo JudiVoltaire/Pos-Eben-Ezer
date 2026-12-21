@@ -90,11 +90,11 @@ export function ModalQrCobro({
           <div className="bg-white p-3 rounded-xl border border-slate-200 shadow-sm flex items-center justify-center">
             <Image
               src="/qr-cobro-ebenezer.jpg"
-              alt="QR Banco Ganadero Yolo Pago - Mirna Teresa Guerrero Perez - Consumo Eben Ezer"
-              width={720}
-              height={1069}
+              alt="QR Consumo Eben Ezer"
+              width={534}
+              height={596}
               priority
-              className="w-auto max-h-[54vh] object-contain rounded-md"
+              className="w-auto max-h-[58vh] object-contain rounded-md"
             />
           </div>
 

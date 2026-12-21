@@ -36,7 +36,7 @@ interface CierreCajaModalProps {
   onClose: () => void;
   turnoCerrado: boolean;
   onEjecutarCierre: (montoContado: number) => Promise<ReporteZ | null>;
-  onIniciarNuevoTurno: (fondoInicial: number) => Promise<void>;
+  onIniciarNuevoTurno: (fondoInicialEfectivo: number, fondoInicialQr: number) => Promise<void>;
 }
 
 export function CierreCajaModal({
@@ -51,6 +51,7 @@ export function CierreCajaModal({
   const [isClosing, setIsClosing] = useState(false);
   const [isOpening, setIsOpening] = useState(false);
   const [nuevoFondoStr, setNuevoFondoStr] = useState("200");
+  const [nuevoFondoQrStr, setNuevoFondoQrStr] = useState("0");
 
   if (!isOpen) return null;
 
@@ -69,9 +70,11 @@ export function CierreCajaModal({
 
   const handleNuevoTurno = async () => {
     const f = parseFloat(nuevoFondoStr);
-    const fondoValido = isNaN(f) || f < 0 ? 200 : f;
+    const fondoValido = isNaN(f) || f < 0 ? 0 : +f.toFixed(2);
+    const fq = parseFloat(nuevoFondoQrStr);
+    const fondoQrValido = isNaN(fq) || fq < 0 ? 0 : +fq.toFixed(2);
     setIsOpening(true);
-    await onIniciarNuevoTurno(fondoValido);
+    await onIniciarNuevoTurno(fondoValido, fondoQrValido);
     setIsOpening(false);
     setReporteZ(null);
     setMontoContadoStr("");
@@ -123,19 +126,35 @@ export function CierreCajaModal({
           {mostrarAperturaDirecta ? (
             <div className="bg-white p-4 rounded-lg border border-slate-300 space-y-3">
               <p className="text-xs text-slate-600">
-                El turno anterior ya fue cerrado. Ingresa el fondo inicial en efectivo del cajón para habilitar las ventas.
+                El turno anterior ya fue cerrado. Ingresa el saldo inicial en <strong>Efectivo</strong> y <strong>Banco / QR</strong> (ej. para dar cambio por QR).
               </p>
-              <div>
-                <label className="text-[10px] font-bold uppercase tracking-wider text-slate-500 block mb-1.5">
-                  Fondo Inicial en Efectivo (Bs.)
-                </label>
-                <input
-                  type="number"
-                  min="0"
-                  value={nuevoFondoStr}
-                  onChange={(e) => setNuevoFondoStr(e.target.value)}
-                  className="w-full h-11 bg-slate-50 border border-slate-300 focus:border-emerald-600 text-emerald-800 text-xl font-bold font-mono rounded-lg px-4 text-center tabular-nums focus:outline-none"
-                />
+              <div className="grid grid-cols-2 gap-2.5">
+                <div>
+                  <label className="text-[10px] font-bold uppercase tracking-wider text-slate-500 block mb-1.5">
+                    Efectivo Inicial (Bs.)
+                  </label>
+                  <input
+                    type="number"
+                    min="0"
+                    step="0.5"
+                    value={nuevoFondoStr}
+                    onChange={(e) => setNuevoFondoStr(e.target.value)}
+                    className="w-full h-11 bg-slate-50 border border-slate-300 focus:border-emerald-600 text-emerald-800 text-xl font-bold font-mono rounded-lg px-3 text-center tabular-nums focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="text-[10px] font-bold uppercase tracking-wider text-slate-500 block mb-1.5">
+                    Banco / QR Inicial (Bs.)
+                  </label>
+                  <input
+                    type="number"
+                    min="0"
+                    step="0.5"
+                    value={nuevoFondoQrStr}
+                    onChange={(e) => setNuevoFondoQrStr(e.target.value)}
+                    className="w-full h-11 bg-slate-50 border border-slate-300 focus:border-sky-600 text-sky-800 text-xl font-bold font-mono rounded-lg px-3 text-center tabular-nums focus:outline-none"
+                  />
+                </div>
               </div>
               <button
                 type="button"
@@ -342,25 +361,40 @@ export function CierreCajaModal({
 
               <div className="bg-white p-3 rounded-lg border border-slate-300 space-y-2 font-sans">
                 <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 block">
-                  Fondo Inicial para Siguiente Turno (Bs.)
+                  Saldo Inicial para Siguiente Turno (Bs.)
                 </span>
-                <div className="flex gap-2">
-                  <input
-                    type="number"
-                    min="0"
-                    value={nuevoFondoStr}
-                    onChange={(e) => setNuevoFondoStr(e.target.value)}
-                    className="w-24 h-9 bg-slate-50 border border-slate-300 text-slate-900 font-bold font-mono text-xs px-2.5 rounded-md text-center tabular-nums focus:outline-none"
-                  />
-                  <button
-                    type="button"
-                    disabled={isOpening}
-                    onClick={handleNuevoTurno}
-                    className="flex-1 h-9 bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs uppercase tracking-wider rounded-md cursor-pointer"
-                  >
-                    {isOpening ? "Abriendo..." : "Abrir Siguiente Turno"}
-                  </button>
+                <div className="grid grid-cols-2 gap-2">
+                  <div>
+                    <label className="text-[10px] text-slate-500 block mb-0.5">Efectivo</label>
+                    <input
+                      type="number"
+                      min="0"
+                      step="0.5"
+                      value={nuevoFondoStr}
+                      onChange={(e) => setNuevoFondoStr(e.target.value)}
+                      className="w-full h-9 bg-slate-50 border border-slate-300 focus:border-emerald-600 text-emerald-800 font-bold font-mono text-xs px-2.5 rounded-md text-center tabular-nums focus:outline-none"
+                    />
+                  </div>
+                  <div>
+                    <label className="text-[10px] text-slate-500 block mb-0.5">Banco / QR</label>
+                    <input
+                      type="number"
+                      min="0"
+                      step="0.5"
+                      value={nuevoFondoQrStr}
+                      onChange={(e) => setNuevoFondoQrStr(e.target.value)}
+                      className="w-full h-9 bg-slate-50 border border-slate-300 focus:border-sky-600 text-sky-800 font-bold font-mono text-xs px-2.5 rounded-md text-center tabular-nums focus:outline-none"
+                    />
+                  </div>
                 </div>
+                <button
+                  type="button"
+                  disabled={isOpening}
+                  onClick={handleNuevoTurno}
+                  className="w-full h-9 bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs uppercase tracking-wider rounded-md cursor-pointer"
+                >
+                  {isOpening ? "Abriendo..." : "Abrir Siguiente Turno"}
+                </button>
               </div>
             </div>
           )}

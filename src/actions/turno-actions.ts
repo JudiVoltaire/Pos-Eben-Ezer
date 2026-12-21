@@ -81,16 +81,22 @@ export async function getTurnoActivo() {
   }
 }
 
-// 2. Apertura de Nuevo Turno con Fondo Inicial
-export async function abrirTurno(cajeraId: string, fondoInicialEfectivo: number) {
+// 2. Apertura de Nuevo Turno con Fondo Inicial en Efectivo y Banco / QR
+export async function abrirTurno(
+  cajeraId: string,
+  fondoInicialEfectivo: number,
+  fondoInicialQr = 0
+) {
   try {
+    const ef = Math.max(0, +Number(fondoInicialEfectivo || 0).toFixed(2));
+    const qr = Math.max(0, +Number(fondoInicialQr || 0).toFixed(2));
     const nuevoTurnoId = crypto.randomUUID();
     await db.insert(turnosCaja).values({
       id: nuevoTurnoId,
       cajeraId,
-      fondoInicialEfectivo,
-      saldoEfectivoEsperado: fondoInicialEfectivo,
-      saldoQrAcumulado: 0,
+      fondoInicialEfectivo: ef,
+      saldoEfectivoEsperado: ef,
+      saldoQrAcumulado: qr,
       estado: "ABIERTO",
     });
 
