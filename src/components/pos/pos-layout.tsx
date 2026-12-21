@@ -636,7 +636,7 @@ export function PosLayout({ initialData }: PosLayoutProps) {
         </div>
       )}
 
-      <main className="flex-1 flex flex-col lg:flex-row overflow-hidden min-h-0">
+      <main className="flex-1 flex flex-col md:flex-row overflow-y-auto md:overflow-hidden min-h-0">
         <CatalogoFlash
           categorias={initialData.categorias}
           productos={initialData.productos}

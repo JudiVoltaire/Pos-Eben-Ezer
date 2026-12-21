@@ -223,7 +223,7 @@ export function TicketCobroPanel({
   };
 
   return (
-    <aside className="w-full lg:w-[410px] xl:w-[430px] bg-white border-t lg:border-t-0 lg:border-l border-slate-300 flex flex-col h-[52vh] lg:h-full select-none shrink-0 shadow-[-2px_0_8px_rgba(15,23,42,0.04)]">
+    <aside className="w-full md:w-[350px] lg:w-[400px] xl:w-[430px] bg-white border-t md:border-t-0 md:border-l border-slate-300 flex flex-col md:h-full select-none shrink-0 shadow-[-2px_0_8px_rgba(15,23,42,0.04)]">
       {/* 1. CABECERA DEL TICKET */}
       <div className="h-11 px-3.5 bg-slate-50 border-b border-slate-200 flex items-center justify-between gap-2 shrink-0">
         <div className="flex items-center gap-2">
@@ -312,7 +312,7 @@ export function TicketCobroPanel({
       )}
 
       {/* 2. CINTA REGISTRADORA COMERCIAL O BANNER POST-VENTA */}
-      <div className="flex-1 overflow-y-auto divide-y divide-slate-200 bg-white">
+      <div className="flex-1 min-h-[160px] overflow-y-auto divide-y divide-slate-200 bg-white">
         {lines.length === 0 ? (
           <div className="h-full flex flex-col items-center justify-center p-5 text-center bg-slate-50/40">
             {showPostSaleBanner && ultimoTicketGenerado ? (
@@ -499,9 +499,9 @@ export function TicketCobroPanel({
       </div>
 
       {/* 3. VISOR DIGITAL DE CAJA + CONSOLA DE COBRO */}
-      <div className="bg-slate-50 border-t-2 border-slate-300 p-3 space-y-2.5 shrink-0">
+      <div className="bg-slate-50 border-t-2 border-slate-300 p-2.5 space-y-2 shrink-0">
         {/* Visor Digital de Registradora */}
-        <div className="bg-[#162032] text-white rounded-lg px-3.5 py-2.5 flex items-center justify-between border border-slate-800 shadow-inner">
+        <div className="bg-[#162032] text-white rounded-lg px-3 py-2 flex items-center justify-between border border-slate-800 shadow-inner">
           <div>
             <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
               Total a Pagar

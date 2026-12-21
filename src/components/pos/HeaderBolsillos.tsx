@@ -82,10 +82,10 @@ export function HeaderBolsillos({
         <span className="text-sm font-bold tracking-tight text-white whitespace-nowrap">
           EBEN EZER
         </span>
-        <span className="hidden xl:inline-block text-[10px] font-mono font-semibold uppercase tracking-wider text-slate-300 bg-slate-800 border border-slate-700 px-1.5 py-0.5 rounded">
+        <span className="hidden xl:inline-block text-[10px] font-mono font-semibold uppercase tracking-wider text-slate-300 bg-slate-800 border border-slate-700 px-1.5 py-0.5 rounded whitespace-nowrap">
           CAJA 01 · BISTRÓ
         </span>
-        <span className="hidden sm:inline-flex items-center text-[11px] font-medium text-slate-200 bg-slate-800/80 border border-slate-700 px-2 py-0.5 rounded truncate max-w-[140px]">
+        <span className="hidden lg:inline-flex items-center text-[11px] font-medium text-slate-200 bg-slate-800/80 border border-slate-700 px-2 py-0.5 rounded truncate max-w-[140px] shrink-0">
           {cajeraNombre}
         </span>
         {horaActual && (
@@ -263,9 +263,9 @@ export function HeaderBolsillos({
         <button
           type="button"
           onClick={onOpenCierreCiego}
-          className="h-8 px-2.5 rounded-md bg-slate-800 hover:bg-slate-700 border border-slate-700 hover:border-amber-400/60 text-xs font-medium text-slate-100 flex items-center gap-1.5 transition-colors cursor-pointer"
+          className="h-8 px-2.5 rounded-md bg-slate-800 hover:bg-slate-700 border border-slate-700 hover:border-amber-400/60 text-xs font-medium text-slate-100 flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap shrink-0"
         >
-          <Lock className="w-3.5 h-3.5 text-amber-400" strokeWidth={1.75} />
+          <Lock className="w-3.5 h-3.5 text-amber-400 shrink-0" strokeWidth={1.75} />
           <span className="hidden sm:inline">{turnoCerrado ? "Abrir Turno" : "Cierre Z"}</span>
         </button>
       </div>

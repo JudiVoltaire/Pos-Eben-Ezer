@@ -220,7 +220,7 @@ export function CatalogoFlash({
   };
 
   return (
-    <section className="flex-1 flex flex-col h-full overflow-hidden bg-[#EDF1F6] select-none min-w-0">
+    <section className="flex-1 flex flex-col md:h-full md:overflow-hidden bg-[#EDF1F6] select-none min-w-0">
       {/* 1. BARRA DE DEPARTAMENTOS COMERCIALES */}
       <div className="bg-white border-b border-slate-300 shrink-0">
         <div className="px-3.5 py-2 flex flex-wrap items-center gap-1.5 border-b border-slate-200">
@@ -347,7 +347,7 @@ export function CatalogoFlash({
       </div>
 
       {/* 3. MATRIZ DE TECLAS PLU */}
-      <div className="flex-1 p-3.5 overflow-y-auto space-y-5">
+      <div className="flex-1 min-h-[220px] p-3.5 overflow-y-auto space-y-5">
         {favoritosEnVista.length > 0 && (
           <div>
             <div className="flex items-center gap-1.5 mb-2">
