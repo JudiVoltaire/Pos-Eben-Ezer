@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useCallback } from "react";
+import { useRouter } from "next/navigation";
 import { HeaderBolsillos } from "./HeaderBolsillos";
 import { CatalogoFlash } from "./CatalogoFlash";
 import { TicketCobroPanel } from "./TicketCobroPanel";
@@ -10,6 +11,7 @@ import { CintaTestigoModal } from "./CintaTestigoModal";
 import { CierreCajaModal } from "./CierreCajaModal";
 import { ModalAnularAdmin } from "./ModalAnularAdmin";
 import { ModalQrCobro } from "./ModalQrCobro";
+import { ModalGestionCarta } from "./ModalGestionCarta";
 import {
   Categoria,
   EventoCinta,
@@ -53,6 +55,7 @@ interface PosLayoutProps {
 }
 
 export function PosLayout({ initialData }: PosLayoutProps) {
+  const router = useRouter();
   const [turno, setTurno] = useState<TurnoCaja>(initialData.turno);
   const [pendientes, setPendientes] = useState<MovimientoCaja[]>(initialData.pendientesRendir || []);
 
@@ -137,6 +140,10 @@ export function PosLayout({ initialData }: PosLayoutProps) {
     canConfirm: boolean;
     onConfirm?: () => Promise<void>;
   } | null>(null);
+  const [cartaModalState, setCartaModalState] = useState<{
+    tab: string;
+    search: string;
+  } | null>(null);
   const [ticketAAnular, setTicketAAnular] = useState<{
     nroTicket: number;
     ventaId: string;
@@ -151,6 +158,7 @@ export function PosLayout({ initialData }: PosLayoutProps) {
     isCintaTestigoOpen ||
     isCierreCiegoOpen ||
     qrModalState !== null ||
+    cartaModalState !== null ||
     ticketAAnular !== null;
 
   const turnoCerrado = turno?.estado === "CERRADO";
@@ -244,6 +252,7 @@ export function PosLayout({ initialData }: PosLayoutProps) {
       } else if (e.key === "Escape") {
         if (ticketAAnular) setTicketAAnular(null);
         else if (qrModalState) setQrModalState(null);
+        else if (cartaModalState) setCartaModalState(null);
         else if (isSalidaOpen) setIsSalidaOpen(false);
         else if (isPendientesOpen) setIsPendientesOpen(false);
         else if (isCintaTestigoOpen) setIsCintaTestigoOpen(false);
@@ -256,6 +265,7 @@ export function PosLayout({ initialData }: PosLayoutProps) {
   }, [
     ticketAAnular,
     qrModalState,
+    cartaModalState,
     isSalidaOpen,
     isPendientesOpen,
     isCintaTestigoOpen,
@@ -593,6 +603,7 @@ export function PosLayout({ initialData }: PosLayoutProps) {
 
   const selectedLine = ticketLines.find((l) => l.lineId === selectedLineId) || null;
   const ticketTotalActual = ticketLines.reduce((sum, l) => sum + getLineTotal(l), 0);
+  const sinPrecioCount = initialData.productos.filter((p) => p.precioBase <= 0).length;
   const cajeraNombre =
     initialData.usuarios.find((u) => u.id === turno?.cajeraId)?.nombre || "Caja";
 
@@ -602,6 +613,7 @@ export function PosLayout({ initialData }: PosLayoutProps) {
         saldoEfectivo={turno?.saldoEfectivoEsperado || 0}
         saldoQr={turno?.saldoQrAcumulado || 0}
         pendientesCount={pendientes.length}
+        sinPrecioCount={sinPrecioCount}
         cajeraNombre={cajeraNombre}
         turnoCerrado={turnoCerrado}
         soundEnabled={soundEnabled}
@@ -610,6 +622,12 @@ export function PosLayout({ initialData }: PosLayoutProps) {
         onResumeParked={handleResumeParked}
         onDeleteParked={handleDeleteParked}
         onOpenSalida={() => setIsSalidaOpen(true)}
+        onOpenGestionCarta={() =>
+          setCartaModalState({
+            tab: sinPrecioCount > 0 ? "SIN_PRECIO" : "TODOS",
+            search: "",
+          })
+        }
         onOpenQrCobro={() =>
           setQrModalState({
             monto: ticketTotalActual,
@@ -669,6 +687,18 @@ export function PosLayout({ initialData }: PosLayoutProps) {
           onAddExtraLibre={handleAddExtraLibre}
           onSplitOneUnit={handleSplitOneUnit}
           onClearSelection={() => setSelectedLineId(null)}
+          onEditPrecioProducto={(prod) =>
+            setCartaModalState({
+              tab: prod.categoriaId,
+              search: prod.codigoCorto,
+            })
+          }
+          onOpenCartaExtras={() =>
+            setCartaModalState({
+              tab: "EXTRAS",
+              search: "",
+            })
+          }
         />
 
         <TicketCobroPanel
@@ -770,6 +800,16 @@ export function PosLayout({ initialData }: PosLayoutProps) {
                 }
               : undefined
           }
+        />
+      )}
+
+      {cartaModalState !== null && (
+        <ModalGestionCarta
+          isOpen={cartaModalState !== null}
+          onClose={() => setCartaModalState(null)}
+          initialFilterTab={cartaModalState.tab}
+          initialSearch={cartaModalState.search}
+          onCartaActualizada={() => router.refresh()}
         />
       )}
     </div>

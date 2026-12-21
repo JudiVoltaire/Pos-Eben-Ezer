@@ -12,6 +12,7 @@ interface BarraExtrasProps {
   onAddExtraLibre: (monto: number, nota?: string) => void;
   onSplitOneUnit: () => void;
   onClearSelection: () => void;
+  onOpenCartaExtras: () => void;
 }
 
 const BISTRO_PREP_TAGS = [
@@ -30,6 +31,7 @@ export function BarraExtras({
   onAddExtraLibre,
   onSplitOneUnit,
   onClearSelection,
+  onOpenCartaExtras,
 }: BarraExtrasProps) {
   const [notaLibre, setNotaLibre] = useState("");
   const [montoCustom, setMontoCustom] = useState("");
@@ -57,7 +59,7 @@ export function BarraExtras({
   }
 
   return (
-    <div className="bg-slate-50 border-t-2 border-slate-300 p-3 space-y-2 select-none shrink-0 shadow-[0_-2px_8px_rgba(15,23,42,0.05)]">
+    <div className="bg-slate-50 border-t-2 border-slate-300 p-3 space-y-2 select-none shrink-0 shadow-[0_-2px_8px_rgba(15,23,42,0.05)] animate-pos-drawer">
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2 min-w-0">
           <span className="w-2 h-2 rounded-full bg-sky-600 shrink-0" />
@@ -124,13 +126,21 @@ export function BarraExtras({
           <button
             key={top.id}
             type="button"
-            onClick={() => onAddToppingFijo(top)}
-            className="h-7 px-2.5 rounded-md bg-white border border-slate-300 hover:border-emerald-600 hover:bg-emerald-50 text-xs font-semibold text-slate-800 transition-colors flex items-center gap-1.5 cursor-pointer"
+            onClick={() => (top.precio > 0 ? onAddToppingFijo(top) : onOpenCartaExtras())}
+            className={`h-7 px-2.5 rounded-md border text-xs font-semibold transition-colors flex items-center gap-1.5 cursor-pointer ${
+              top.precio > 0
+                ? "bg-white border-slate-300 hover:border-emerald-600 hover:bg-emerald-50 text-slate-800"
+                : "bg-amber-50 border-amber-300 hover:border-amber-500 text-amber-900"
+            }`}
           >
             <span>+ {top.nombre}</span>
-            <span className="font-mono text-[11px] font-bold text-emerald-700 tabular-nums">
-              +Bs.{top.precio.toFixed(0)}
-            </span>
+            {top.precio > 0 ? (
+              <span className="font-mono text-[11px] font-bold text-emerald-700 tabular-nums">
+                +Bs.{top.precio.toFixed(0)}
+              </span>
+            ) : (
+              <span className="text-[10px] font-bold text-amber-800">Definir Bs.</span>
+            )}
           </button>
         ))}
       </div>

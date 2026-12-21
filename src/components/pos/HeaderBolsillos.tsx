@@ -14,6 +14,7 @@ import {
   Play,
   Trash2,
   QrCode,
+  BookOpen,
 } from "lucide-react";
 import { ParkedTicket, getLineTotal } from "./types";
 
@@ -21,6 +22,7 @@ interface HeaderBolsillosProps {
   saldoEfectivo: number;
   saldoQr: number;
   pendientesCount: number;
+  sinPrecioCount: number;
   cajeraNombre: string;
   turnoCerrado?: boolean;
   soundEnabled: boolean;
@@ -30,6 +32,7 @@ interface HeaderBolsillosProps {
   onDeleteParked: (parkedId: string) => void;
   onOpenSalida: () => void;
   onOpenQrCobro: () => void;
+  onOpenGestionCarta: () => void;
   onOpenCintaTestigo: () => void;
   onOpenPendientes: () => void;
   onOpenCierreCiego: () => void;
@@ -39,6 +42,7 @@ export function HeaderBolsillos({
   saldoEfectivo,
   saldoQr,
   pendientesCount,
+  sinPrecioCount,
   cajeraNombre,
   turnoCerrado = false,
   soundEnabled,
@@ -48,6 +52,7 @@ export function HeaderBolsillos({
   onDeleteParked,
   onOpenSalida,
   onOpenQrCobro,
+  onOpenGestionCarta,
   onOpenCintaTestigo,
   onOpenPendientes,
   onOpenCierreCiego,
@@ -158,7 +163,7 @@ export function HeaderBolsillos({
             </button>
 
             {isParkedOpen && (
-              <div className="absolute right-0 mt-2 w-72 bg-white text-slate-900 border border-slate-300 rounded-lg shadow-xl p-2 space-y-1.5 z-50">
+              <div className="absolute right-0 mt-2 w-72 bg-white text-slate-900 border border-slate-300 rounded-lg shadow-xl p-2 space-y-1.5 z-50 animate-pos-modal">
                 <div className="px-2 py-1 text-[10px] font-bold uppercase tracking-wider text-slate-500 flex justify-between border-b border-slate-200">
                   <span>Pedidos en Espera</span>
                   <span>1 toque para retomar</span>
@@ -218,6 +223,25 @@ export function HeaderBolsillos({
             <Volume2 className="w-3.5 h-3.5" strokeWidth={1.75} />
           ) : (
             <VolumeX className="w-3.5 h-3.5" strokeWidth={1.75} />
+          )}
+        </button>
+
+        <button
+          type="button"
+          onClick={onOpenGestionCarta}
+          title="Editar carta del menú y precios en Turso"
+          className={`h-8 px-2.5 rounded-md border text-xs font-medium flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+            sinPrecioCount > 0
+              ? "bg-amber-500/15 hover:bg-amber-500/25 border-amber-400/60 text-amber-200"
+              : "bg-slate-800 hover:bg-slate-700 border-slate-700 hover:border-emerald-400/60 text-slate-100"
+          }`}
+        >
+          <BookOpen className="w-3.5 h-3.5 text-emerald-400 shrink-0" strokeWidth={2} />
+          <span className="hidden lg:inline">Carta</span>
+          {sinPrecioCount > 0 && (
+            <span className="h-4 min-w-[16px] px-1 rounded-full bg-amber-500 text-slate-950 text-[10px] font-mono font-bold flex items-center justify-center tabular-nums">
+              {sinPrecioCount}
+            </span>
           )}
         </button>
 

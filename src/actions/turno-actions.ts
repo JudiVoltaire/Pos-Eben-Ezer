@@ -1,14 +1,17 @@
 "use server";
 
 import { db } from "@/db";
+import { ensureDatabaseReady } from "@/db/bootstrap";
 import { turnosCaja, usuarios, categorias, productos, toppingsFijos, ventas, movimientosCaja } from "@/db/schema";
-import { eq, desc, and } from "drizzle-orm";
+import { eq, desc, and, asc } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { despacharTestigoAsync } from "@/services/testigo-webhook";
 
 // 1. Obtener Turno Activo y Estado Completo de Caja
 export async function getTurnoActivo() {
   try {
+    await ensureDatabaseReady();
+
     const turnos = await db
       .select()
       .from(turnosCaja)
@@ -39,9 +42,9 @@ export async function getTurnoActivo() {
     }
 
     const [cats, prods, toppings, users, pendientesRendir, ultimasVentas] = await Promise.all([
-      db.select().from(categorias).orderBy(categorias.orden),
-      db.select().from(productos).where(eq(productos.activo, true)),
-      db.select().from(toppingsFijos).where(eq(toppingsFijos.activo, true)),
+      db.select().from(categorias).orderBy(asc(categorias.orden)),
+      db.select().from(productos).where(eq(productos.activo, true)).orderBy(asc(productos.codigoCorto)),
+      db.select().from(toppingsFijos).where(eq(toppingsFijos.activo, true)).orderBy(asc(toppingsFijos.nombre)),
       db.select().from(usuarios).where(eq(usuarios.activo, true)),
       db
         .select()

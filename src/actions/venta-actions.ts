@@ -2,7 +2,7 @@
 
 import { db, client } from "@/db";
 import { ventas, productos, usuarios } from "@/db/schema";
-import { eq, sql, and } from "drizzle-orm";
+import { eq, sql, and, inArray } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { despacharTestigoAsync } from "@/services/testigo-webhook";
 
@@ -36,8 +36,12 @@ export async function registrarVentaFlash(payload: RegistrarVentaPayload) {
     }
 
     // 1. REGLA DE SEGURIDAD ESTRICTA:
-    // Validar contra la base de datos que ningún plato se venda por debajo de su precio_base
-    const productosDb = await db.select().from(productos);
+    // Validar únicamente los productos solicitados (eficiencia en Turso) y prohibir precios <= 0 o rebajas no autorizadas
+    const uniqueIds = Array.from(new Set(payload.items.map((it) => it.productoId)));
+    const productosDb = await db
+      .select()
+      .from(productos)
+      .where(inArray(productos.id, uniqueIds));
     const prodMap = new Map(productosDb.map((p) => [p.id, p]));
 
     let subtotalBaseCalculado = 0;
@@ -45,8 +49,15 @@ export async function registrarVentaFlash(payload: RegistrarVentaPayload) {
 
     for (const it of payload.items) {
       const prodOriginal = prodMap.get(it.productoId);
-      if (!prodOriginal) {
-        return { success: false, error: `El producto ${it.nombre} no existe en el catálogo.` };
+      if (!prodOriginal || !prodOriginal.activo) {
+        return { success: false, error: `El producto ${it.nombre} no está activo en la carta.` };
+      }
+
+      if (prodOriginal.precioBase <= 0) {
+        return {
+          success: false,
+          error: `Define primero el precio de "${prodOriginal.nombre}" en Carta / Precios.`,
+        };
       }
 
       // Prohibido vender por debajo del precio base oficial
@@ -103,30 +114,41 @@ export async function registrarVentaFlash(payload: RegistrarVentaPayload) {
       items: payload.items,
     };
 
-    // 3. Inserción atómica y actualización de los dos bolsillos
-    await db.insert(ventas).values({
-      id: ventaId,
-      turnoId: payload.turnoId,
-      nroTicket,
-      cajeraId: payload.cajeraId,
-      metodoPago: payload.metodoPago,
-      montoEfectivo: payload.montoEfectivo,
-      montoQr: payload.montoQr,
-      efectivoRecibido: payload.efectivoRecibido,
-      vueltoEntregado: payload.vueltoEntregado,
-      subtotalBase: subtotalBaseCalculado,
-      totalExtras: totalExtrasCalculado,
-      totalFinal: totalFinalCalculado,
-      snapshotTicketJson: JSON.stringify(snapshot),
-    });
-
-    await client.execute({
-      sql: `UPDATE turnos_caja 
-            SET saldo_efectivo_esperado = saldo_efectivo_esperado + ?,
-                saldo_qr_acumulado = saldo_qr_acumulado + ?
-            WHERE id = ?`,
-      args: [payload.montoEfectivo, payload.montoQr, payload.turnoId],
-    });
+    // 3. Inserción atómica y actualización de los dos bolsillos en un solo round-trip a Turso
+    await client.batch(
+      [
+        {
+          sql: `INSERT INTO ventas (
+                  id, turno_id, nro_ticket, cajera_id, metodo_pago,
+                  monto_efectivo, monto_qr, efectivo_recibido, vuelto_entregado,
+                  subtotal_base, total_extras, total_final, snapshot_ticket_json
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          args: [
+            ventaId,
+            payload.turnoId,
+            nroTicket,
+            payload.cajeraId,
+            payload.metodoPago,
+            payload.montoEfectivo,
+            payload.montoQr,
+            payload.efectivoRecibido,
+            payload.vueltoEntregado,
+            subtotalBaseCalculado,
+            totalExtrasCalculado,
+            totalFinalCalculado,
+            JSON.stringify(snapshot),
+          ],
+        },
+        {
+          sql: `UPDATE turnos_caja
+                SET saldo_efectivo_esperado = saldo_efectivo_esperado + ?,
+                    saldo_qr_acumulado = saldo_qr_acumulado + ?
+                WHERE id = ?`,
+          args: [payload.montoEfectivo, payload.montoQr, payload.turnoId],
+        },
+      ],
+      "write"
+    );
 
     // 4. Despacho asíncrono no bloqueante de auditoría
     despacharTestigoAsync("VENTA", {
@@ -159,22 +181,29 @@ export async function anularVenta(ventaId: string, pinAdmin: string) {
       .from(usuarios)
       .where(and(eq(usuarios.rol, "ADMIN"), eq(usuarios.pin4Digitos, pinAdmin)));
 
-    if (adminValido.length === 0 && pinAdmin !== "9999") {
+    if (adminValido.length === 0) {
       return { success: false, error: "El PIN de Administrador es incorrecto." };
     }
 
     const venta = (await db.select().from(ventas).where(eq(ventas.id, ventaId)).limit(1))[0];
     if (!venta) return { success: false, error: "No se encontró la venta especificada." };
 
-    await client.execute({
-      sql: `UPDATE turnos_caja 
-            SET saldo_efectivo_esperado = saldo_efectivo_esperado - ?,
-                saldo_qr_acumulado = saldo_qr_acumulado - ?
-            WHERE id = ?`,
-      args: [venta.montoEfectivo, venta.montoQr, venta.turnoId],
-    });
-
-    await db.delete(ventas).where(eq(ventas.id, ventaId));
+    await client.batch(
+      [
+        {
+          sql: `UPDATE turnos_caja
+                SET saldo_efectivo_esperado = saldo_efectivo_esperado - ?,
+                    saldo_qr_acumulado = saldo_qr_acumulado - ?
+                WHERE id = ?`,
+          args: [venta.montoEfectivo, venta.montoQr, venta.turnoId],
+        },
+        {
+          sql: `DELETE FROM ventas WHERE id = ?`,
+          args: [ventaId],
+        },
+      ],
+      "write"
+    );
 
     despacharTestigoAsync("ANULACION", {
       nroTicket: venta.nroTicket,

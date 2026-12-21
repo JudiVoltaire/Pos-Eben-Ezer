@@ -43,11 +43,11 @@ export function ModalQrCobro({
       aria-modal="true"
       aria-label="QR de Cobro Eben Ezer"
       onClick={onClose}
-      className="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-xs flex items-center justify-center p-3 select-none"
+      className="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-xs flex items-center justify-center p-3 select-none animate-pos-backdrop"
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="bg-white border border-slate-300 rounded-xl w-full max-w-md shadow-2xl overflow-hidden flex flex-col max-h-[94vh]"
+        className="bg-white border border-slate-300 rounded-xl w-full max-w-md shadow-2xl overflow-hidden flex flex-col max-h-[94vh] animate-pos-modal"
       >
         {/* Cabecera */}
         <div className="h-12 px-4 bg-[#162032] text-white flex items-center justify-between shrink-0">

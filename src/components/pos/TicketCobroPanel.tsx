@@ -323,7 +323,7 @@ export function TicketCobroPanel({
         {lines.length === 0 ? (
           <div className="h-full flex flex-col items-center justify-center p-5 text-center bg-slate-50/40">
             {showPostSaleBanner && ultimoTicketGenerado ? (
-              <div className="w-full max-w-[330px] rounded-xl bg-white border-2 border-emerald-500 p-4 text-left space-y-3 shadow-md">
+              <div className="w-full max-w-[330px] rounded-xl bg-white border-2 border-emerald-500 p-4 text-left space-y-3 shadow-md animate-pos-modal">
                 <div className="flex items-start justify-between gap-2">
                   <div className="flex items-center gap-2">
                     <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0" />
@@ -390,7 +390,7 @@ export function TicketCobroPanel({
               <div
                 key={line.lineId}
                 onClick={() => onSelectLine(line.lineId)}
-                className={`py-2.5 px-3.5 transition-colors cursor-pointer relative ${
+                className={`py-2.5 px-3.5 transition-colors cursor-pointer relative animate-pos-line ${
                   isSelected
                     ? "bg-sky-50 border-l-[3px] border-l-sky-600"
                     : index % 2 === 1

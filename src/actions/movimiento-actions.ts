@@ -42,47 +42,40 @@ export async function registrarSalidaDinero(input: RegistrarSalidaInput) {
       input.tipo === "GASTO_INSUMOS" ? "PENDIENTE_COMPROBANTE" : "NO_APLICA";
 
     const movimientoId = crypto.randomUUID();
+    const signo = input.tipo === "INGRESO_CAMBIO" ? 1 : -1;
+    const deltaEf = input.bolsillo === "EFECTIVO_CAJON" ? signo * input.monto : 0;
+    const deltaQr = input.bolsillo === "QR_BANCO" ? signo * input.monto : 0;
 
-    await db.insert(movimientosCaja).values({
-      id: movimientoId,
-      turnoId: input.turnoId,
-      tipo: input.tipo,
-      bolsillo: input.bolsillo,
-      monto: input.monto,
-      motivo: input.motivo,
-      notaOpcional: input.notaOpcional || null,
-      registradoPorId: input.registradoPorId,
-      receptorId: input.receptorId || null,
-      estadoRendicion,
-    });
-
-    // Actualización estricta por bolsillo
-    if (input.tipo === "INGRESO_CAMBIO") {
-      if (input.bolsillo === "EFECTIVO_CAJON") {
-        await client.execute({
-          sql: `UPDATE turnos_caja SET saldo_efectivo_esperado = saldo_efectivo_esperado + ? WHERE id = ?`,
-          args: [input.monto, input.turnoId],
-        });
-      } else {
-        await client.execute({
-          sql: `UPDATE turnos_caja SET saldo_qr_acumulado = saldo_qr_acumulado + ? WHERE id = ?`,
-          args: [input.monto, input.turnoId],
-        });
-      }
-    } else {
-      // Salidas / Retiros a bóveda / Compra insumos
-      if (input.bolsillo === "EFECTIVO_CAJON") {
-        await client.execute({
-          sql: `UPDATE turnos_caja SET saldo_efectivo_esperado = saldo_efectivo_esperado - ? WHERE id = ?`,
-          args: [input.monto, input.turnoId],
-        });
-      } else {
-        await client.execute({
-          sql: `UPDATE turnos_caja SET saldo_qr_acumulado = saldo_qr_acumulado - ? WHERE id = ?`,
-          args: [input.monto, input.turnoId],
-        });
-      }
-    }
+    await client.batch(
+      [
+        {
+          sql: `INSERT INTO movimientos_caja (
+                  id, turno_id, tipo, bolsillo, monto, motivo, nota_opcional,
+                  registrado_por_id, receptor_id, estado_rendicion
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          args: [
+            movimientoId,
+            input.turnoId,
+            input.tipo,
+            input.bolsillo,
+            input.monto,
+            input.motivo,
+            input.notaOpcional || null,
+            input.registradoPorId,
+            input.receptorId || null,
+            estadoRendicion,
+          ],
+        },
+        {
+          sql: `UPDATE turnos_caja
+                SET saldo_efectivo_esperado = saldo_efectivo_esperado + ?,
+                    saldo_qr_acumulado = saldo_qr_acumulado + ?
+                WHERE id = ?`,
+          args: [deltaEf, deltaQr, input.turnoId],
+        },
+      ],
+      "write"
+    );
 
     despacharTestigoAsync("SALIDA", {
       monto: input.monto,

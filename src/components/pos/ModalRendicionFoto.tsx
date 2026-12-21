@@ -60,9 +60,9 @@ export function ModalRendicionFoto({
     <div
       role="dialog"
       aria-modal="true"
-      className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-3 select-none"
+      className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-3 select-none animate-pos-backdrop"
     >
-      <div className="bg-white border border-slate-300 rounded-xl w-full max-w-lg shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
+      <div className="bg-white border border-slate-300 rounded-xl w-full max-w-lg shadow-2xl overflow-hidden flex flex-col max-h-[90vh] animate-pos-modal">
         <div className="h-12 px-4 bg-[#162032] text-white flex items-center justify-between shrink-0">
           <div className="flex items-center gap-2">
             <Camera className="w-4 h-4 text-rose-400" strokeWidth={2} />

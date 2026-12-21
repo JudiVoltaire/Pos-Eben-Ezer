@@ -1,7 +1,19 @@
 "use client";
 
 import React, { useState, useMemo, useRef, useEffect } from "react";
-import { Utensils, Coffee, Cake, PlusCircle, Zap, Search, X, LayoutGrid } from "lucide-react";
+import {
+  Utensils,
+  Coffee,
+  Cake,
+  PlusCircle,
+  Zap,
+  Search,
+  X,
+  LayoutGrid,
+  GlassWater,
+  Sparkles,
+  Package,
+} from "lucide-react";
 import { BarraExtras } from "./BarraExtras";
 import { Categoria, Producto, TicketLine, ToppingFijo, parseSupermarketQuery } from "./types";
 
@@ -20,6 +32,8 @@ interface CatalogoFlashProps {
   onAddExtraLibre: (monto: number, nota?: string) => void;
   onSplitOneUnit: () => void;
   onClearSelection: () => void;
+  onEditPrecioProducto: (prod: Producto) => void;
+  onOpenCartaExtras: () => void;
 }
 
 export function CatalogoFlash({
@@ -37,6 +51,8 @@ export function CatalogoFlash({
   onAddExtraLibre,
   onSplitOneUnit,
   onClearSelection,
+  onEditPrecioProducto,
+  onOpenCartaExtras,
 }: CatalogoFlashProps) {
   const [filtroTab, setFiltroTab] = useState<string>("TODOS");
   const [busqueda, setBusqueda] = useState("");
@@ -109,6 +125,10 @@ export function CatalogoFlash({
 
   const handleTapProducto = (prod: Producto, overrideQty?: number) => {
     if (disabled) return;
+    if (prod.precioBase <= 0) {
+      onEditPrecioProducto(prod);
+      return;
+    }
     const qtyToUse = overrideQty ?? (hasMultiplierSyntax ? parsedQuery.qty : multiplier);
     onSelectProducto(prod, qtyToUse);
     setFlashId(prod.id);
@@ -145,6 +165,12 @@ export function CatalogoFlash({
         return <Coffee className="w-3.5 h-3.5 shrink-0" strokeWidth={1.75} />;
       case "Cake":
         return <Cake className="w-3.5 h-3.5 shrink-0" strokeWidth={1.75} />;
+      case "GlassWater":
+        return <GlassWater className="w-3.5 h-3.5 shrink-0" strokeWidth={1.75} />;
+      case "Sparkles":
+        return <Sparkles className="w-3.5 h-3.5 shrink-0" strokeWidth={1.75} />;
+      case "Package":
+        return <Package className="w-3.5 h-3.5 shrink-0" strokeWidth={1.75} />;
       case "PlusCircle":
         return <PlusCircle className="w-3.5 h-3.5 shrink-0" strokeWidth={1.75} />;
       default:
@@ -161,6 +187,10 @@ export function CatalogoFlash({
         return "bg-amber-500";
       case "green":
         return "bg-emerald-600";
+      case "purple":
+        return "bg-violet-600";
+      case "teal":
+        return "bg-teal-600";
       default:
         return "bg-orange-600";
     }
@@ -170,6 +200,7 @@ export function CatalogoFlash({
     const cat = catMap.get(prod.categoriaId);
     const qty = qtyByProduct.get(prod.id) || 0;
     const isFlashing = flashId === prod.id;
+    const sinPrecio = prod.precioBase <= 0;
     const accentClass = getAccentBar(cat?.colorSemantica || "orange", isFastHighlight);
 
     return (
@@ -178,16 +209,18 @@ export function CatalogoFlash({
         type="button"
         disabled={disabled}
         onClick={() => handleTapProducto(prod)}
-        className={`group relative h-[90px] p-3 pl-3.5 rounded-lg border text-left flex flex-col justify-between transition-all duration-100 cursor-pointer overflow-hidden active:translate-y-[1px] disabled:opacity-40 disabled:cursor-not-allowed shadow-[0_1px_2px_rgba(15,23,42,0.05)] ${
+        className={`group relative h-[90px] p-3 pl-3.5 rounded-lg border text-left flex flex-col justify-between transition-all duration-150 ease-out cursor-pointer overflow-hidden hover:-translate-y-[1px] hover:shadow-md active:translate-y-0 active:scale-[0.985] disabled:opacity-40 disabled:cursor-not-allowed shadow-[0_1px_2px_rgba(15,23,42,0.05)] ${
           isFlashing
-            ? "bg-emerald-100 border-emerald-600"
+            ? "bg-emerald-100 border-emerald-600 ring-2 ring-emerald-400/50"
             : qty > 0
-            ? "bg-emerald-50/70 border-emerald-500 hover:bg-emerald-50"
-            : "bg-white border-slate-300 hover:border-slate-400 hover:bg-slate-50"
+            ? "bg-emerald-50/75 border-emerald-500 hover:bg-emerald-50"
+            : sinPrecio
+            ? "bg-amber-50/40 border-amber-300 hover:border-amber-500 hover:bg-amber-50/80"
+            : "bg-white border-slate-300 hover:border-slate-400 hover:bg-slate-50/90"
         }`}
       >
         {/* Franja de departamento */}
-        <span className={`absolute left-0 top-0 bottom-0 w-1 ${accentClass}`} />
+        <span className={`absolute left-0 top-0 bottom-0 w-1 transition-all duration-150 group-hover:w-1.5 ${accentClass}`} />
 
         {/* Fila superior: Nombre + Badge cantidad o PLU */}
         <div className="flex items-start justify-between gap-2 w-full">
@@ -195,7 +228,10 @@ export function CatalogoFlash({
             {prod.nombre}
           </span>
           {qty > 0 ? (
-            <span className="shrink-0 min-w-[24px] h-[20px] px-1.5 rounded bg-emerald-600 text-white text-[11px] font-mono font-bold flex items-center justify-center tabular-nums">
+            <span
+              key={qty}
+              className="shrink-0 min-w-[24px] h-[20px] px-1.5 rounded bg-emerald-600 text-white text-[11px] font-mono font-bold flex items-center justify-center tabular-nums animate-pos-pop"
+            >
               ×{qty}
             </span>
           ) : (
@@ -208,12 +244,18 @@ export function CatalogoFlash({
         {/* Fila inferior: Código si está seleccionado + Precio fuerte */}
         <div className="flex items-baseline justify-between w-full pt-1 border-t border-slate-100">
           <span className="text-[10px] font-mono text-slate-500">
-            {qty > 0 ? prod.codigoCorto : multiplier > 1 ? `+${multiplier} uds` : "PLU"}
+            {qty > 0 ? prod.codigoCorto : sinPrecio ? "Pendiente" : multiplier > 1 ? `+${multiplier} uds` : "PLU"}
           </span>
-          <span className="text-[15px] font-bold font-mono tabular-nums text-slate-900">
-            <span className="text-[11px] font-medium text-slate-500 mr-0.5">Bs.</span>
-            {prod.precioBase.toFixed(2)}
-          </span>
+          {sinPrecio ? (
+            <span className="text-[11px] font-bold px-1.5 py-0.5 rounded bg-amber-100 text-amber-900 border border-amber-300">
+              Definir Bs.
+            </span>
+          ) : (
+            <span className="text-[15px] font-bold font-mono tabular-nums text-slate-900">
+              <span className="text-[11px] font-medium text-slate-500 mr-0.5">Bs.</span>
+              {prod.precioBase.toFixed(2)}
+            </span>
+          )}
         </div>
       </button>
     );
@@ -401,6 +443,7 @@ export function CatalogoFlash({
         onAddExtraLibre={onAddExtraLibre}
         onSplitOneUnit={onSplitOneUnit}
         onClearSelection={onClearSelection}
+        onOpenCartaExtras={onOpenCartaExtras}
       />
     </section>
   );
