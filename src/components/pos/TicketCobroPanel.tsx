@@ -14,6 +14,9 @@ import {
   X,
   AlertCircle,
   CheckCircle2,
+  PauseCircle,
+  Store,
+  ShoppingBag,
 } from "lucide-react";
 import {
   TicketLine,
@@ -26,12 +29,18 @@ import {
 interface TicketCobroPanelProps {
   lines: TicketLine[];
   selectedLineId: string | null;
+  modalidad: "LOCAL" | "PARA_LLEVAR";
+  clienteNombre: string;
   disabled?: boolean;
+  onChangeModalidad: (m: "LOCAL" | "PARA_LLEVAR") => void;
+  onChangeClienteNombre: (name: string) => void;
   onSelectLine: (lineId: string) => void;
   onUpdateQty: (lineId: string, delta: number) => void;
   onRemoveLine: (lineId: string) => void;
+  onClearLineNota: (lineId: string) => void;
   onRemoveExtraFijo: (lineId: string, extraIndex: number) => void;
   onRemoveExtraLibre: (lineId: string, extraIndex: number) => void;
+  onParkTicket: () => void;
   onLimpiarTicket: () => void;
   onProcesarVenta: (datosPago: {
     metodoPago: "EFECTIVO" | "QR" | "MIXTO";
@@ -51,12 +60,18 @@ interface TicketCobroPanelProps {
 export function TicketCobroPanel({
   lines,
   selectedLineId,
+  modalidad,
+  clienteNombre,
   disabled = false,
+  onChangeModalidad,
+  onChangeClienteNombre,
   onSelectLine,
   onUpdateQty,
   onRemoveLine,
+  onClearLineNota,
   onRemoveExtraFijo,
   onRemoveExtraLibre,
+  onParkTicket,
   onLimpiarTicket,
   onProcesarVenta,
   isProcessing,
@@ -70,7 +85,6 @@ export function TicketCobroPanel({
   const [efectivoRecibidoStr, setEfectivoRecibidoStr] = useState<string>("");
   const [montoQrMixtoStr, setMontoQrMixtoStr] = useState<string>("");
 
-  // Totales tabulares
   const totalUnidades = lines.reduce((acc, l) => acc + l.cantidad, 0);
   const subtotalBase = lines.reduce((acc, l) => acc + l.precioBase * l.cantidad, 0);
   const totalExtras = lines.reduce(
@@ -79,7 +93,6 @@ export function TicketCobroPanel({
   );
   const totalFinal = subtotalBase + totalExtras;
 
-  // Cálculo de montos para EFECTIVO y MIXTO
   const qrMixtoVal =
     metodoPago === "MIXTO"
       ? Math.min(totalFinal, Math.max(0, parseFloat(montoQrMixtoStr) || 0))
@@ -114,7 +127,6 @@ export function TicketCobroPanel({
     !efectivoInsuficiente &&
     !mixtoInvalido;
 
-  // Cortes inteligentes para Bolivia (sin duplicar exacto)
   const generarBilletesRapidos = (requerido: number) => {
     if (requerido <= 0) return [];
     const cortes = [10, 20, 50, 100, 200];
@@ -188,7 +200,6 @@ export function TicketCobroPanel({
     onProcesarVenta,
   ]);
 
-  // Atajo F2 para cobrar instantáneamente sin soltar teclado
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === "F2" && !modalAbierto && puedeCobrar) {
@@ -213,11 +224,11 @@ export function TicketCobroPanel({
 
   return (
     <aside className="w-full lg:w-[400px] xl:w-[420px] bg-[#131720] border-t lg:border-t-0 lg:border-l border-[#252B3B] flex flex-col h-[52vh] lg:h-full select-none shrink-0">
-      {/* 1. CABECERA DEL TICKET */}
-      <div className="h-11 px-4 bg-[#0E1117] border-b border-[#252B3B] flex items-center justify-between shrink-0">
+      {/* 1. CABECERA DE CAJA CON SUSPENDER (F6) Y VACIAR */}
+      <div className="h-11 px-3.5 bg-[#0E1117] border-b border-[#252B3B] flex items-center justify-between gap-2 shrink-0">
         <div className="flex items-center gap-2">
           <span className="text-[11px] font-semibold uppercase tracking-wider text-[#8B95A9]">
-            Pedido Actual
+            Ticket Actual
           </span>
           {totalUnidades > 0 && (
             <span className="text-[11px] font-mono font-bold text-[#E6EAF2] bg-[#1A1F2B] px-2 py-0.5 rounded-md border border-[#252B3B] tabular-nums">
@@ -227,18 +238,71 @@ export function TicketCobroPanel({
         </div>
 
         {lines.length > 0 && (
-          <button
-            type="button"
-            onClick={onLimpiarTicket}
-            className="text-[11px] text-[#8B95A9] hover:text-rose-400 font-medium hover:bg-rose-500/10 px-2 py-1 rounded-md transition-colors cursor-pointer flex items-center gap-1"
-          >
-            <Trash2 className="w-3.5 h-3.5" strokeWidth={1.75} />
-            <span>Vaciar</span>
-          </button>
+          <div className="flex items-center gap-1">
+            <button
+              type="button"
+              onClick={onParkTicket}
+              title="Poner pedido en espera para atender al siguiente (F6)"
+              className="text-[11px] text-amber-300 hover:bg-amber-500/12 border border-amber-500/25 px-2 py-1 rounded-md transition-colors cursor-pointer flex items-center gap-1 font-medium"
+            >
+              <PauseCircle className="w-3.5 h-3.5" strokeWidth={1.75} />
+              <span>Espera</span>
+              <kbd className="hidden xl:inline text-[9px] font-mono opacity-75">F6</kbd>
+            </button>
+            <button
+              type="button"
+              onClick={onLimpiarTicket}
+              className="text-[11px] text-[#8B95A9] hover:text-rose-400 font-medium hover:bg-rose-500/10 px-2 py-1 rounded-md transition-colors cursor-pointer flex items-center gap-1"
+            >
+              <Trash2 className="w-3.5 h-3.5" strokeWidth={1.75} />
+              <span>Vaciar</span>
+            </button>
+          </div>
         )}
       </div>
 
-      {/* 2. LISTA AGRUPADA DEL TICKET O BANNER POST-VENTA */}
+      {/* 1B. FRANJA BISTRÓ COMPACTA: EN LOCAL / PARA LLEVAR + VASO/CLIENTE */}
+      {lines.length > 0 && (
+        <div className="px-3.5 py-1.5 bg-[#0E1117]/70 border-b border-[#252B3B] flex items-center gap-2 shrink-0">
+          <div className="flex items-center bg-[#131720] p-0.5 rounded-lg border border-[#252B3B] shrink-0">
+            <button
+              type="button"
+              onClick={() => onChangeModalidad("LOCAL")}
+              className={`h-6 px-2 rounded-md text-[11px] font-medium flex items-center gap-1 cursor-pointer transition-colors ${
+                modalidad === "LOCAL"
+                  ? "bg-[#242B3D] text-[#E6EAF2]"
+                  : "text-[#8B95A9] hover:text-[#E6EAF2]"
+              }`}
+            >
+              <Store className="w-3 h-3" />
+              <span>Local</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => onChangeModalidad("PARA_LLEVAR")}
+              className={`h-6 px-2 rounded-md text-[11px] font-medium flex items-center gap-1 cursor-pointer transition-colors ${
+                modalidad === "PARA_LLEVAR"
+                  ? "bg-amber-400 text-[#0E1117] font-semibold"
+                  : "text-[#8B95A9] hover:text-[#E6EAF2]"
+              }`}
+            >
+              <ShoppingBag className="w-3 h-3" />
+              <span>Llevar</span>
+            </button>
+          </div>
+
+          <input
+            type="text"
+            value={clienteNombre}
+            onChange={(e) => onChangeClienteNombre(e.target.value)}
+            placeholder="Nombre / Vaso (opcional)"
+            maxLength={28}
+            className="flex-1 h-7 bg-[#131720] border border-[#252B3B] focus:border-[#3B4661] rounded-lg px-2.5 text-[11px] text-[#E6EAF2] placeholder-[#5D667A] focus:outline-none min-w-0"
+          />
+        </div>
+      )}
+
+      {/* 2. CINTA DE REGISTRO TIPO SUPERMERCADO O BANNER POST-VENTA */}
       <div className="flex-1 overflow-y-auto divide-y divide-[#1E2433] bg-[#131720]">
         {lines.length === 0 ? (
           <div className="h-full flex flex-col items-center justify-center p-5 text-center">
@@ -277,7 +341,7 @@ export function TicketCobroPanel({
                 )}
 
                 <div className="flex items-center justify-between pt-1 border-t border-[#252B3B] text-[11px]">
-                  <span className="text-[#5D667A]">Listo para el siguiente pedido</span>
+                  <span className="text-[#5D667A]">Listo para el siguiente cliente</span>
                   <button
                     type="button"
                     onClick={onOpenAnularUltimo}
@@ -291,9 +355,9 @@ export function TicketCobroPanel({
             ) : (
               <div className="text-[#5D667A]">
                 <Receipt className="w-8 h-8 mx-auto text-[#252B3B] mb-2" strokeWidth={1.5} />
-                <p className="text-xs font-medium text-[#8B95A9]">Pedido vacío</p>
+                <p className="text-xs font-medium text-[#8B95A9]">Caja lista</p>
                 <p className="text-[11px] text-[#5D667A] mt-0.5">
-                  Toca un producto de la izquierda para iniciar
+                  Toca productos o escribe código PLU (ej. <span className="font-mono text-[#8B95A9]">3*05</span>)
                 </p>
               </div>
             )}
@@ -315,7 +379,6 @@ export function TicketCobroPanel({
                 }`}
               >
                 <div className="flex items-center justify-between gap-2">
-                  {/* Stepper táctil - cantidad + */}
                   <div
                     className="flex items-center gap-1 bg-[#0E1117] border border-[#252B3B] rounded-lg p-0.5 shrink-0"
                     onClick={(e) => e.stopPropagation()}
@@ -339,7 +402,6 @@ export function TicketCobroPanel({
                     </button>
                   </div>
 
-                  {/* Nombre y precio unitario */}
                   <div className="flex-1 min-w-0">
                     <div className="font-medium text-xs text-[#E6EAF2] leading-snug truncate">
                       {line.nombre}
@@ -347,11 +409,10 @@ export function TicketCobroPanel({
                     <div className="text-[10px] font-mono text-[#5D667A] tabular-nums">
                       {line.cantidad > 1
                         ? `Bs. ${unitTotal.toFixed(2)} c/u`
-                        : `Base Bs. ${line.precioBase.toFixed(2)}`}
+                        : `Bs. ${line.precioBase.toFixed(2)}`}
                     </div>
                   </div>
 
-                  {/* Subtotal línea + eliminar */}
                   <div className="flex items-center gap-2 shrink-0">
                     <span className="font-bold text-xs font-mono tabular-nums text-[#E6EAF2]">
                       Bs. {lineTotal.toFixed(2)}
@@ -369,12 +430,23 @@ export function TicketCobroPanel({
                   </div>
                 </div>
 
-                {/* Pills removibles de extras en 1 toque */}
-                {(line.extrasFijos.length > 0 || line.extrasLibres.length > 0) && (
+                {/* Nota Bistró + Extras removibles */}
+                {(line.nota || line.extrasFijos.length > 0 || line.extrasLibres.length > 0) && (
                   <div
                     className="mt-2 flex flex-wrap gap-1 pl-1"
                     onClick={(e) => e.stopPropagation()}
                   >
+                    {line.nota && (
+                      <button
+                        type="button"
+                        onClick={() => onClearLineNota(line.lineId)}
+                        title="Tocar para quitar nota"
+                        className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-sky-500/12 border border-sky-500/30 text-[10px] text-sky-300 hover:bg-rose-500/15 hover:border-rose-500/35 hover:text-rose-300 transition-colors cursor-pointer"
+                      >
+                        <span>{line.nota}</span>
+                        <X className="w-2.5 h-2.5 opacity-75" />
+                      </button>
+                    )}
                     {line.extrasFijos.map((ef, i) => (
                       <button
                         key={`ef-${i}`}
@@ -413,7 +485,6 @@ export function TicketCobroPanel({
 
       {/* 3. CONSOLA DE COBRO */}
       <div className="bg-[#0E1117] border-t border-[#252B3B] p-3.5 space-y-2.5 shrink-0">
-        {/* Total Principal */}
         <div className="flex items-baseline justify-between px-1">
           <div>
             <span className="text-[10px] font-semibold uppercase tracking-wider text-[#8B95A9] block">
@@ -431,7 +502,6 @@ export function TicketCobroPanel({
           </div>
         </div>
 
-        {/* Selector Segmentado de Método de Pago */}
         <div className="bg-[#131720] p-1 rounded-xl border border-[#252B3B] grid grid-cols-3 gap-1">
           <button
             type="button"
@@ -473,10 +543,8 @@ export function TicketCobroPanel({
           </button>
         </div>
 
-        {/* Panel Efectivo */}
         {metodoPago === "EFECTIVO" && lines.length > 0 && (
           <div className="space-y-2">
-            {/* Botón Exacto + Cortes Bolivianos */}
             <div className="flex gap-1.5">
               <button
                 type="button"
@@ -507,7 +575,6 @@ export function TicketCobroPanel({
               </div>
             </div>
 
-            {/* Recibido & Vuelto */}
             <div
               className={`h-12 px-3 rounded-xl border flex items-center justify-between gap-2 transition-colors ${
                 efectivoInsuficiente
@@ -539,21 +606,31 @@ export function TicketCobroPanel({
 
               <div className="flex items-center gap-1.5 shrink-0">
                 <span className="text-[11px] text-[#5D667A]">Recibido:</span>
-                <input
-                  type="number"
-                  min="0"
-                  step="0.5"
-                  placeholder={totalFinal.toFixed(0)}
-                  value={efectivoRecibidoStr}
-                  onChange={(e) => setEfectivoRecibidoStr(e.target.value)}
-                  className="w-24 h-8 bg-[#0E1117] border border-[#252B3B] focus:border-emerald-500/60 text-[#E6EAF2] placeholder-[#5D667A] text-sm rounded-lg px-2.5 text-right font-mono font-bold focus:outline-none tabular-nums"
-                />
+                <div className="relative">
+                  <input
+                    type="number"
+                    min="0"
+                    step="0.5"
+                    placeholder={totalFinal.toFixed(0)}
+                    value={efectivoRecibidoStr}
+                    onChange={(e) => setEfectivoRecibidoStr(e.target.value)}
+                    className="w-24 h-8 bg-[#0E1117] border border-[#252B3B] focus:border-emerald-500/60 text-[#E6EAF2] placeholder-[#5D667A] text-sm rounded-lg pl-2.5 pr-6 text-right font-mono font-bold focus:outline-none tabular-nums"
+                  />
+                  {tieneMontoIngresado && (
+                    <button
+                      type="button"
+                      onClick={() => setEfectivoRecibidoStr("")}
+                      className="absolute right-1.5 top-1/2 -translate-y-1/2 text-[#5D667A] hover:text-[#E6EAF2] cursor-pointer"
+                    >
+                      <X className="w-3 h-3" />
+                    </button>
+                  )}
+                </div>
               </div>
             </div>
           </div>
         )}
 
-        {/* Panel QR */}
         {metodoPago === "QR" && lines.length > 0 && (
           <div className="h-12 px-3 rounded-xl bg-sky-500/10 border border-sky-500/30 flex items-center justify-between">
             <div className="flex items-center gap-2">
@@ -566,7 +643,6 @@ export function TicketCobroPanel({
           </div>
         )}
 
-        {/* Panel Mixto (con cálculo completo de vuelto en efectivo) */}
         {metodoPago === "MIXTO" && lines.length > 0 && (
           <div className="space-y-2 bg-[#131720] p-2.5 rounded-xl border border-[#252B3B] text-xs">
             <div className="flex items-center justify-between gap-2">
@@ -633,7 +709,6 @@ export function TicketCobroPanel({
           </div>
         )}
 
-        {/* Botón Maestro de Cobro */}
         <button
           type="button"
           disabled={!puedeCobrar}
@@ -655,7 +730,6 @@ export function TicketCobroPanel({
           )}
         </button>
 
-        {/* Acceso discreto a anulación del último ticket si no está visible el banner */}
         {ultimoTicketGenerado && !(lines.length === 0 && showPostSaleBanner) && (
           <div className="flex items-center justify-between text-[11px] pt-0.5 px-0.5">
             <span className="text-[#5D667A] font-mono tabular-nums">

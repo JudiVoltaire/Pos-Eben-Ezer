@@ -81,6 +81,8 @@ export interface VentaRegistro {
 }
 
 export interface SnapshotTicket {
+  modalidad?: "LOCAL" | "PARA_LLEVAR";
+  clienteNombre?: string;
   items?: ItemVentaInput[];
 }
 
@@ -105,8 +107,18 @@ export interface TicketLine {
   nombre: string;
   precioBase: number;
   cantidad: number;
+  nota?: string;
   extrasFijos: ExtraFijoItem[];
   extrasLibres: ExtraLibreItem[];
+}
+
+export interface ParkedTicket {
+  id: string;
+  label: string;
+  createdAt: string;
+  modalidad: "LOCAL" | "PARA_LLEVAR";
+  clienteNombre: string;
+  lines: TicketLine[];
 }
 
 export interface UltimoTicketResumen {
@@ -142,6 +154,7 @@ export function expandLinesToItems(lines: TicketLine[]): ItemVentaInput[] {
         productoId: line.productoId,
         nombre: line.nombre,
         precioBase: line.precioBase,
+        nota: line.nota?.trim() || undefined,
         extrasFijos: line.extrasFijos.map((e) => ({ ...e })),
         extrasLibres: line.extrasLibres.map((e) => ({ ...e })),
         totalItem,
@@ -149,4 +162,17 @@ export function expandLinesToItems(lines: TicketLine[]): ItemVentaInput[] {
     }
   }
   return items;
+}
+
+/**
+ * Interpreta entrada tipo supermercado: "3*05", "3x05", "#05" o texto libre.
+ */
+export function parseSupermarketQuery(raw: string): { qty: number; search: string } {
+  const trimmed = raw.trim();
+  const match = trimmed.match(/^(\d{1,2})\s*[*xX]\s*(.*)$/);
+  if (match) {
+    const parsedQty = Math.min(99, Math.max(1, parseInt(match[1], 10)));
+    return { qty: parsedQty, search: match[2].trim().toLowerCase() };
+  }
+  return { qty: 1, search: trimmed.toLowerCase() };
 }

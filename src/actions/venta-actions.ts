@@ -10,6 +10,7 @@ export interface ItemVentaInput {
   productoId: string;
   nombre: string;
   precioBase: number;
+  nota?: string;
   extrasFijos: { id: string; nombre: string; precio: number }[];
   extrasLibres: { monto: number; nota?: string }[];
   totalItem: number;
@@ -23,6 +24,8 @@ export interface RegistrarVentaPayload {
   montoQr: number;
   efectivoRecibido: number;
   vueltoEntregado: number;
+  modalidad?: "LOCAL" | "PARA_LLEVAR";
+  clienteNombre?: string;
   items: ItemVentaInput[];
 }
 
@@ -92,6 +95,8 @@ export async function registrarVentaFlash(payload: RegistrarVentaPayload) {
       montoQr: payload.montoQr,
       efectivoRecibido: payload.efectivoRecibido,
       vueltoEntregado: payload.vueltoEntregado,
+      modalidad: payload.modalidad || "LOCAL",
+      clienteNombre: payload.clienteNombre?.trim() || undefined,
       subtotalBase: subtotalBaseCalculado,
       totalExtras: totalExtrasCalculado,
       totalFinal: totalFinalCalculado,

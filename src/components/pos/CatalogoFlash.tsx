@@ -3,7 +3,7 @@
 import React, { useState, useMemo, useRef, useEffect } from "react";
 import { Utensils, Coffee, Cake, PlusCircle, Zap, Search, X, LayoutGrid } from "lucide-react";
 import { BarraExtras } from "./BarraExtras";
-import { Categoria, Producto, TicketLine, ToppingFijo } from "./types";
+import { Categoria, Producto, TicketLine, ToppingFijo, parseSupermarketQuery } from "./types";
 
 interface CatalogoFlashProps {
   categorias: Categoria[];
@@ -11,8 +11,11 @@ interface CatalogoFlashProps {
   toppingsFijos: ToppingFijo[];
   ticketLines: TicketLine[];
   selectedLine: TicketLine | null;
+  multiplier: number;
   disabled?: boolean;
-  onSelectProducto: (prod: Producto) => void;
+  onChangeMultiplier: (qty: number) => void;
+  onSelectProducto: (prod: Producto, quantityOverride?: number) => void;
+  onSetLineNota: (nota: string | undefined) => void;
   onAddToppingFijo: (top: ToppingFijo) => void;
   onAddExtraLibre: (monto: number, nota?: string) => void;
   onSplitOneUnit: () => void;
@@ -25,8 +28,11 @@ export function CatalogoFlash({
   toppingsFijos,
   ticketLines,
   selectedLine,
+  multiplier,
   disabled = false,
+  onChangeMultiplier,
   onSelectProducto,
+  onSetLineNota,
   onAddToppingFijo,
   onAddExtraLibre,
   onSplitOneUnit,
@@ -37,7 +43,7 @@ export function CatalogoFlash({
   const [flashId, setFlashId] = useState<string | null>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
 
-  // Atajo "/" para enfocar búsqueda rápida en el catálogo
+  // Atajo "/" para enfocar barra PLU/búsqueda instantánea
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement | null;
@@ -55,7 +61,6 @@ export function CatalogoFlash({
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, []);
 
-  // Conteo de unidades por producto en el ticket activo (feedback visual inmediato)
   const qtyByProduct = useMemo(() => {
     const map = new Map<string, number>();
     for (const line of ticketLines) {
@@ -66,7 +71,10 @@ export function CatalogoFlash({
 
   const catMap = useMemo(() => new Map(categorias.map((c) => [c.id, c])), [categorias]);
 
-  const queryNormalizada = busqueda.trim().toLowerCase();
+  // Soporta sintaxis tipo supermercado: "3*05", "3x09", "#01" o texto
+  const parsedQuery = useMemo(() => parseSupermarketQuery(busqueda), [busqueda]);
+  const queryNormalizada = parsedQuery.search;
+  const hasMultiplierSyntax = parsedQuery.qty > 1 || /^\d+\s*[*xX]/.test(busqueda.trim());
 
   const productosFiltrados = useMemo(() => {
     const base = productos;
@@ -101,9 +109,10 @@ export function CatalogoFlash({
     [productos, productosFiltrados, filtroTab, queryNormalizada]
   );
 
-  const handleTapProducto = (prod: Producto) => {
+  const handleTapProducto = (prod: Producto, overrideQty?: number) => {
     if (disabled) return;
-    onSelectProducto(prod);
+    const qtyToUse = overrideQty ?? (hasMultiplierSyntax ? parsedQuery.qty : multiplier);
+    onSelectProducto(prod, qtyToUse);
     setFlashId(prod.id);
     setTimeout(() => {
       setFlashId((prev) => (prev === prod.id ? null : prev));
@@ -116,17 +125,17 @@ export function CatalogoFlash({
       searchInputRef.current?.blur();
       return;
     }
-    if (e.key === "Enter" && productosFiltrados.length > 0) {
+    if (e.key === "Enter" && productosFiltrados.length > 0 && queryNormalizada) {
       e.preventDefault();
-      // Si hay coincidencia exacta de código (#01) o único resultado, agrégalo en 1 golpe
+      const cleanCode = queryNormalizada.replace(/^#/, "");
       const exactCode = productosFiltrados.find(
         (p) =>
           p.codigoCorto.toLowerCase() === queryNormalizada ||
-          p.codigoCorto.replace("#", "").toLowerCase() === queryNormalizada
+          p.codigoCorto.replace(/^#/, "").toLowerCase() === cleanCode
       );
       const target = exactCode || (productosFiltrados.length === 1 ? productosFiltrados[0] : null);
       if (target) {
-        handleTapProducto(target);
+        handleTapProducto(target, hasMultiplierSyntax ? parsedQuery.qty : multiplier);
         setBusqueda("");
       }
     }
@@ -179,10 +188,8 @@ export function CatalogoFlash({
             : "bg-[#161B25] border-[#252B3B] hover:bg-[#1D2331] hover:border-[#323A4F]"
         }`}
       >
-        {/* Barra lateral semántica */}
         <span className={`absolute left-0 top-2 bottom-2 w-[3px] rounded-r-full ${accentClass}`} />
 
-        {/* Fila superior: Nombre + Badge de cantidad en ticket */}
         <div className="flex items-start justify-between gap-2 w-full">
           <span className="text-[13px] font-semibold text-[#E6EAF2] leading-snug line-clamp-2">
             {prod.nombre}
@@ -198,10 +205,9 @@ export function CatalogoFlash({
           )}
         </div>
 
-        {/* Fila inferior: Precio limpio */}
         <div className="flex items-baseline justify-between w-full">
           <span className="text-[10px] font-mono text-[#5D667A] truncate">
-            {qty > 0 ? prod.codigoCorto : ""}
+            {qty > 0 ? prod.codigoCorto : multiplier > 1 ? `+${multiplier}` : ""}
           </span>
           <span className="text-[15px] font-bold font-mono tabular-nums text-[#E6EAF2]">
             <span className="text-[11px] font-normal text-[#8B95A9] mr-0.5">Bs.</span>
@@ -214,97 +220,135 @@ export function CatalogoFlash({
 
   return (
     <section className="flex-1 flex flex-col h-full overflow-hidden bg-[#0E1117] select-none min-w-0">
-      {/* 1. BARRA UNIFICADA DE FILTROS + BUSCADOR RÁPIDO */}
-      <div className="px-3.5 py-2.5 bg-[#131720] border-b border-[#252B3B] flex flex-wrap items-center justify-between gap-2 shrink-0">
-        {/* Pestañas de Categorías */}
-        <div className="flex flex-wrap items-center gap-1.5 flex-1 min-w-[260px]">
-          <button
-            type="button"
-            onClick={() => {
-              setFiltroTab("TODOS");
-              setBusqueda("");
-            }}
-            className={`h-8 px-2.5 rounded-lg text-xs font-medium whitespace-nowrap transition-colors cursor-pointer flex items-center gap-1.5 border ${
-              filtroTab === "TODOS" && !queryNormalizada
-                ? "bg-[#E6EAF2] text-[#0E1117] border-[#E6EAF2] font-semibold"
-                : "bg-[#1A1F2B] border-[#252B3B] text-[#8B95A9] hover:text-[#E6EAF2] hover:bg-[#222838]"
-            }`}
-          >
-            <LayoutGrid className="w-3.5 h-3.5" strokeWidth={2} />
-            <span>Todo</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => {
-              setFiltroTab("RAPIDOS");
-              setBusqueda("");
-            }}
-            className={`h-8 px-2.5 rounded-lg text-xs font-medium whitespace-nowrap transition-colors cursor-pointer flex items-center gap-1.5 border ${
-              filtroTab === "RAPIDOS" && !queryNormalizada
-                ? "bg-amber-400 text-[#0E1117] border-amber-400 font-semibold"
-                : "bg-[#1A1F2B] border-[#252B3B] text-[#8B95A9] hover:text-[#E6EAF2] hover:bg-[#222838]"
-            }`}
-          >
-            <Zap className="w-3.5 h-3.5" strokeWidth={2} />
-            <span>Más Vendidos</span>
-          </button>
-
-          {categorias.map((cat) => {
-            const isActiva = filtroTab === cat.id && !queryNormalizada;
-            return (
-              <button
-                key={cat.id}
-                type="button"
-                onClick={() => {
-                  setFiltroTab(cat.id);
-                  setBusqueda("");
-                }}
-                className={`h-8 px-2.5 rounded-lg text-xs font-medium whitespace-nowrap transition-colors cursor-pointer flex items-center gap-1.5 border ${
-                  isActiva
-                    ? "bg-[#242B3D] border-[#3B4661] text-[#E6EAF2] font-semibold"
-                    : "bg-[#1A1F2B] border-[#252B3B] text-[#8B95A9] hover:text-[#E6EAF2] hover:bg-[#222838]"
-                }`}
-              >
-                {getCategoryIcon(cat.icono)}
-                <span>{cat.nombre}</span>
-              </button>
-            );
-          })}
-        </div>
-
-        {/* Buscador instantáneo por nombre o #código */}
-        <div className="relative w-full sm:w-44 shrink-0 self-start">
-          <Search
-            className="w-3.5 h-3.5 text-[#5D667A] absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none"
-            strokeWidth={2}
-          />
-          <input
-            ref={searchInputRef}
-            type="text"
-            value={busqueda}
-            onChange={(e) => setBusqueda(e.target.value)}
-            onKeyDown={handleSearchKeyDown}
-            placeholder="Buscar o #01..."
-            className="w-full h-8 pl-8 pr-7 bg-[#0E1117] border border-[#252B3B] focus:border-[#3B4661] rounded-lg text-xs text-[#E6EAF2] placeholder-[#5D667A] focus:outline-none transition-colors"
-          />
-          {busqueda ? (
+      {/* 1. BARRA ESTILO SUPERMERCADO: CATEGORÍAS + PRE-MULTIPLICADOR ×N + PLU */}
+      <div className="px-3.5 py-2.5 bg-[#131720] border-b border-[#252B3B] space-y-2 shrink-0">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          {/* Categorías sin recortes */}
+          <div className="flex flex-wrap items-center gap-1.5 flex-1 min-w-[250px]">
             <button
               type="button"
-              onClick={() => setBusqueda("")}
-              className="absolute right-2 top-1/2 -translate-y-1/2 text-[#5D667A] hover:text-[#E6EAF2] cursor-pointer"
+              onClick={() => {
+                setFiltroTab("TODOS");
+                setBusqueda("");
+              }}
+              className={`h-8 px-2.5 rounded-lg text-xs font-medium whitespace-nowrap transition-colors cursor-pointer flex items-center gap-1.5 border ${
+                filtroTab === "TODOS" && !queryNormalizada
+                  ? "bg-[#E6EAF2] text-[#0E1117] border-[#E6EAF2] font-semibold"
+                  : "bg-[#1A1F2B] border-[#252B3B] text-[#8B95A9] hover:text-[#E6EAF2] hover:bg-[#222838]"
+              }`}
             >
-              <X className="w-3.5 h-3.5" />
+              <LayoutGrid className="w-3.5 h-3.5" strokeWidth={2} />
+              <span>Todo</span>
             </button>
-          ) : (
-            <kbd className="hidden sm:inline-block absolute right-2 top-1/2 -translate-y-1/2 text-[10px] font-mono text-[#5D667A] bg-[#161B25] px-1.5 rounded border border-[#252B3B] pointer-events-none">
-              /
-            </kbd>
-          )}
+
+            <button
+              type="button"
+              onClick={() => {
+                setFiltroTab("RAPIDOS");
+                setBusqueda("");
+              }}
+              className={`h-8 px-2.5 rounded-lg text-xs font-medium whitespace-nowrap transition-colors cursor-pointer flex items-center gap-1.5 border ${
+                filtroTab === "RAPIDOS" && !queryNormalizada
+                  ? "bg-amber-400 text-[#0E1117] border-amber-400 font-semibold"
+                  : "bg-[#1A1F2B] border-[#252B3B] text-[#8B95A9] hover:text-[#E6EAF2] hover:bg-[#222838]"
+              }`}
+            >
+              <Zap className="w-3.5 h-3.5" strokeWidth={2} />
+              <span>Más Vendidos</span>
+            </button>
+
+            {categorias.map((cat) => {
+              const isActiva = filtroTab === cat.id && !queryNormalizada;
+              return (
+                <button
+                  key={cat.id}
+                  type="button"
+                  onClick={() => {
+                    setFiltroTab(cat.id);
+                    setBusqueda("");
+                  }}
+                  className={`h-8 px-2.5 rounded-lg text-xs font-medium whitespace-nowrap transition-colors cursor-pointer flex items-center gap-1.5 border ${
+                    isActiva
+                      ? "bg-[#242B3D] border-[#3B4661] text-[#E6EAF2] font-semibold"
+                      : "bg-[#1A1F2B] border-[#252B3B] text-[#8B95A9] hover:text-[#E6EAF2] hover:bg-[#222838]"
+                  }`}
+                >
+                  {getCategoryIcon(cat.icono)}
+                  <span>{cat.nombre}</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Fila rápida: Pre-cantidad (tecla QTY de supermercado) + Entrada PLU */}
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-1.5">
+            <span className="text-[10px] font-semibold uppercase tracking-wider text-[#5D667A]">
+              Cant:
+            </span>
+            <div className="flex items-center gap-1 bg-[#0E1117] p-0.5 rounded-lg border border-[#252B3B]">
+              {[1, 2, 3, 5].map((qty) => (
+                <button
+                  key={qty}
+                  type="button"
+                  onClick={() => onChangeMultiplier(qty)}
+                  className={`h-6 px-2.5 rounded-md font-mono text-xs font-bold transition-colors cursor-pointer tabular-nums ${
+                    multiplier === qty
+                      ? qty > 1
+                        ? "bg-amber-400 text-[#0E1117]"
+                        : "bg-[#242B3D] text-[#E6EAF2]"
+                      : "text-[#8B95A9] hover:text-[#E6EAF2]"
+                  }`}
+                >
+                  ×{qty}
+                </button>
+              ))}
+            </div>
+            {multiplier > 1 && (
+              <span className="text-[11px] text-amber-300 font-medium">
+                Toca un producto para agregar ×{multiplier}
+              </span>
+            )}
+          </div>
+
+          <div className="relative flex-1 max-w-xs min-w-[200px]">
+            <Search
+              className="w-3.5 h-3.5 text-[#5D667A] absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none"
+              strokeWidth={2}
+            />
+            <input
+              ref={searchInputRef}
+              type="text"
+              value={busqueda}
+              onChange={(e) => setBusqueda(e.target.value)}
+              onKeyDown={handleSearchKeyDown}
+              placeholder="PLU, 3*05 o buscar..."
+              className="w-full h-8 pl-8 pr-12 bg-[#0E1117] border border-[#252B3B] focus:border-[#3B4661] rounded-lg text-xs text-[#E6EAF2] placeholder-[#5D667A] focus:outline-none transition-colors font-mono"
+            />
+            {hasMultiplierSyntax && (
+              <span className="absolute right-7 top-1/2 -translate-y-1/2 text-[10px] font-mono font-bold bg-amber-400 text-[#0E1117] px-1 rounded">
+                ×{parsedQuery.qty}
+              </span>
+            )}
+            {busqueda ? (
+              <button
+                type="button"
+                onClick={() => setBusqueda("")}
+                className="absolute right-2 top-1/2 -translate-y-1/2 text-[#5D667A] hover:text-[#E6EAF2] cursor-pointer"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            ) : (
+              <kbd className="hidden sm:inline-block absolute right-2 top-1/2 -translate-y-1/2 text-[10px] font-mono text-[#5D667A] bg-[#161B25] px-1.5 rounded border border-[#252B3B] pointer-events-none">
+                /
+              </kbd>
+            )}
+          </div>
         </div>
       </div>
 
-      {/* 2. GRILLA PRINCIPAL DE PRODUCTOS (SIN DUPLICACIONES) */}
+      {/* 2. GRILLA PRINCIPAL DE PRODUCTOS */}
       <div className="flex-1 p-3.5 overflow-y-auto space-y-5">
         {favoritosEnVista.length > 0 && (
           <div>
@@ -325,7 +369,7 @@ export function CatalogoFlash({
             {favoritosEnVista.length > 0 && (
               <div className="flex items-center justify-between mb-2">
                 <span className="text-[11px] font-semibold uppercase tracking-wider text-[#8B95A9]">
-                  Carta Completa
+                  Carta Bistró
                 </span>
               </div>
             )}
@@ -350,10 +394,11 @@ export function CatalogoFlash({
         ) : null}
       </div>
 
-      {/* 3. BANDEJA CONTEXTUAL DE EXTRAS (COLAPSADA CUANDO NO HAY ÍTEM ACTIVO) */}
+      {/* 3. BANDEJA CONTEXTUAL DE MODIFICADORES BISTRÓ Y EXTRAS */}
       <BarraExtras
         toppingsFijos={toppingsFijos}
         selectedLine={selectedLine}
+        onSetLineNota={onSetLineNota}
         onAddToppingFijo={onAddToppingFijo}
         onAddExtraLibre={onAddExtraLibre}
         onSplitOneUnit={onSplitOneUnit}

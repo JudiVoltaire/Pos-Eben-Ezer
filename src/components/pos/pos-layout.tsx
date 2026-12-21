@@ -13,6 +13,7 @@ import {
   Categoria,
   EventoCinta,
   MovimientoCaja,
+  ParkedTicket,
   Producto,
   TicketLine,
   ToppingFijo,
@@ -22,6 +23,7 @@ import {
   VentaRegistro,
   expandLinesToItems,
 } from "./types";
+import { playPosSound } from "@/utils/pos-sound";
 
 import { abrirTurno, cerrarTurnoCaja } from "@/actions/turno-actions";
 import { registrarVentaFlash, anularVenta } from "@/actions/venta-actions";
@@ -32,6 +34,9 @@ import {
   RegistrarSalidaInput,
 } from "@/actions/movimiento-actions";
 import { AlertTriangle, Lock } from "lucide-react";
+
+const PARKED_STORAGE_KEY = "pos_eben_ezer_parked_v1";
+const SOUND_STORAGE_KEY = "pos_eben_ezer_sound_v1";
 
 interface PosLayoutProps {
   initialData: {
@@ -49,15 +54,62 @@ export function PosLayout({ initialData }: PosLayoutProps) {
   const [turno, setTurno] = useState<TurnoCaja>(initialData.turno);
   const [pendientes, setPendientes] = useState<MovimientoCaja[]>(initialData.pendientesRendir || []);
 
-  // Líneas agrupadas del pedido actual
+  // Estado del pedido activo (Bistró + Caja Rápida)
   const [ticketLines, setTicketLines] = useState<TicketLine[]>([]);
   const [selectedLineId, setSelectedLineId] = useState<string | null>(null);
+  const [multiplier, setMultiplier] = useState<number>(1);
+  const [modalidad, setModalidad] = useState<"LOCAL" | "PARA_LLEVAR">("LOCAL");
+  const [clienteNombre, setClienteNombre] = useState<string>("");
   const [isProcessingSale, setIsProcessingSale] = useState(false);
 
-  // Toast de error no intrusivo (nunca fallar en silencio)
+  // Pedidos en espera y sonido tipo supermercado
+  const [parkedTickets, setParkedTickets] = useState<ParkedTicket[]>([]);
+  const [soundEnabled, setSoundEnabled] = useState<boolean>(true);
+
+  useEffect(() => {
+    let cancelled = false;
+    Promise.resolve().then(() => {
+      if (cancelled) return;
+      try {
+        const savedSound = localStorage.getItem(SOUND_STORAGE_KEY);
+        if (savedSound === "false") setSoundEnabled(false);
+
+        const savedParked = localStorage.getItem(PARKED_STORAGE_KEY);
+        if (savedParked) {
+          const parsed = JSON.parse(savedParked) as ParkedTicket[];
+          if (Array.isArray(parsed)) setParkedTickets(parsed);
+        }
+      } catch {
+        // Ignorar errores de almacenamiento
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const persistParked = useCallback((next: ParkedTicket[]) => {
+    setParkedTickets(next);
+    try {
+      localStorage.setItem(PARKED_STORAGE_KEY, JSON.stringify(next));
+    } catch {
+      // Ignorar errores de almacenamiento
+    }
+  }, []);
+
+  const handleToggleSound = () => {
+    setSoundEnabled((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem(SOUND_STORAGE_KEY, String(next));
+      } catch {}
+      if (next) playPosSound("scan", true);
+      return next;
+    });
+  };
+
   const [errorBanner, setErrorBanner] = useState<string | null>(null);
 
-  // Último ticket y banner post-venta (vuelto persistente)
   const ultimaVentaInicial = initialData.ultimasVentas?.[0];
   const [ultimoTicket, setUltimoTicket] = useState<UltimoTicketResumen | null>(
     ultimaVentaInicial
@@ -74,7 +126,6 @@ export function PosLayout({ initialData }: PosLayoutProps) {
   );
   const [showPostSaleBanner, setShowPostSaleBanner] = useState(false);
 
-  // Modales
   const [isSalidaOpen, setIsSalidaOpen] = useState(false);
   const [isPendientesOpen, setIsPendientesOpen] = useState(false);
   const [isCintaTestigoOpen, setIsCintaTestigoOpen] = useState(false);
@@ -96,12 +147,16 @@ export function PosLayout({ initialData }: PosLayoutProps) {
 
   const turnoCerrado = turno?.estado === "CERRADO";
 
-  const showError = useCallback((msg: string) => {
-    setErrorBanner(msg);
-    setTimeout(() => {
-      setErrorBanner((prev) => (prev === msg ? null : prev));
-    }, 4500);
-  }, []);
+  const showError = useCallback(
+    (msg: string) => {
+      playPosSound("error", soundEnabled);
+      setErrorBanner(msg);
+      setTimeout(() => {
+        setErrorBanner((prev) => (prev === msg ? null : prev));
+      }, 4500);
+    },
+    [soundEnabled]
+  );
 
   const handleOpenCintaTestigo = useCallback(async () => {
     setIsCintaTestigoOpen(true);
@@ -113,12 +168,71 @@ export function PosLayout({ initialData }: PosLayoutProps) {
     }
   }, [turno]);
 
-  // Atajos globales: F4 (Historial) y Esc (cerrar modal o deseleccionar)
+  // Suspender pedido actual en espera (estilo Supermercado F6)
+  const handleParkCurrentTicket = useCallback(() => {
+    if (ticketLines.length === 0) return;
+    const label =
+      clienteNombre.trim() ||
+      `${ticketLines[0].nombre}${ticketLines.length > 1 ? ` +${ticketLines.length - 1}` : ""}`;
+    const parked: ParkedTicket = {
+      id: crypto.randomUUID(),
+      label,
+      createdAt: new Date().toISOString(),
+      modalidad,
+      clienteNombre,
+      lines: ticketLines,
+    };
+    persistParked([parked, ...parkedTickets]);
+    setTicketLines([]);
+    setSelectedLineId(null);
+    setModalidad("LOCAL");
+    setClienteNombre("");
+    setMultiplier(1);
+    playPosSound("park", soundEnabled);
+  }, [ticketLines, clienteNombre, modalidad, parkedTickets, persistParked, soundEnabled]);
+
+  const handleResumeParked = (parkedId: string) => {
+    const target = parkedTickets.find((p) => p.id === parkedId);
+    if (!target) return;
+
+    let remaining = parkedTickets.filter((p) => p.id !== parkedId);
+    if (ticketLines.length > 0) {
+      const currentLabel =
+        clienteNombre.trim() ||
+        `${ticketLines[0].nombre}${ticketLines.length > 1 ? ` +${ticketLines.length - 1}` : ""}`;
+      const parkedCurrent: ParkedTicket = {
+        id: crypto.randomUUID(),
+        label: currentLabel,
+        createdAt: new Date().toISOString(),
+        modalidad,
+        clienteNombre,
+        lines: ticketLines,
+      };
+      remaining = [parkedCurrent, ...remaining];
+    }
+
+    persistParked(remaining);
+    setTicketLines(target.lines);
+    setModalidad(target.modalidad);
+    setClienteNombre(target.clienteNombre);
+    setSelectedLineId(target.lines[target.lines.length - 1]?.lineId || null);
+    setShowPostSaleBanner(false);
+    playPosSound("scan", soundEnabled);
+  };
+
+  const handleDeleteParked = (parkedId: string) => {
+    persistParked(parkedTickets.filter((p) => p.id !== parkedId));
+  };
+
+  // Atajos globales: F4 (Historial), F6 (Espera), Esc (cerrar modal o deseleccionar)
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === "F4") {
         e.preventDefault();
         handleOpenCintaTestigo();
+      } else if (e.key === "F6" && !modalAbierto && ticketLines.length > 0) {
+        e.preventDefault();
+        handleParkCurrentTicket();
       } else if (e.key === "Escape") {
         if (ticketAAnular) setTicketAAnular(null);
         else if (isSalidaOpen) setIsSalidaOpen(false);
@@ -136,25 +250,31 @@ export function PosLayout({ initialData }: PosLayoutProps) {
     isPendientesOpen,
     isCintaTestigoOpen,
     isCierreCiegoOpen,
+    modalAbierto,
+    ticketLines.length,
     handleOpenCintaTestigo,
+    handleParkCurrentTicket,
   ]);
 
-  // 1. Agregar producto agrupando ítems simples sin extras para evitar ruido visual
-  const handleSelectProducto = (prod: Producto) => {
+  // 1. Agregar producto con multiplicador estilo supermercado
+  const handleSelectProducto = (prod: Producto, quantityOverride?: number) => {
     if (turnoCerrado) return;
+    const qtyToAdd = Math.max(1, quantityOverride ?? multiplier);
     setShowPostSaleBanner(false);
+    playPosSound("scan", soundEnabled);
 
     setTicketLines((prev) => {
       const plainIdx = prev.findIndex(
         (l) =>
           l.productoId === prod.id &&
+          !l.nota &&
           l.extrasFijos.length === 0 &&
           l.extrasLibres.length === 0
       );
 
       if (plainIdx >= 0) {
         const next = [...prev];
-        const updated = { ...next[plainIdx], cantidad: next[plainIdx].cantidad + 1 };
+        const updated = { ...next[plainIdx], cantidad: next[plainIdx].cantidad + qtyToAdd };
         next[plainIdx] = updated;
         setSelectedLineId(updated.lineId);
         return next;
@@ -165,16 +285,19 @@ export function PosLayout({ initialData }: PosLayoutProps) {
         productoId: prod.id,
         nombre: prod.nombre,
         precioBase: prod.precioBase,
-        cantidad: 1,
+        cantidad: qtyToAdd,
         extrasFijos: [],
         extrasLibres: [],
       };
       setSelectedLineId(newLine.lineId);
       return [...prev, newLine];
     });
+
+    if (multiplier !== 1) {
+      setMultiplier(1);
+    }
   };
 
-  // 2. Actualizar cantidad de línea
   const handleUpdateQty = (lineId: string, delta: number) => {
     setTicketLines((prev) => {
       const next = prev
@@ -187,7 +310,6 @@ export function PosLayout({ initialData }: PosLayoutProps) {
     });
   };
 
-  // 3. Separar 1 unidad para personalizar extras individualmente
   const handleSplitOneUnit = () => {
     if (!selectedLineId) return;
     setTicketLines((prev) => {
@@ -202,6 +324,7 @@ export function PosLayout({ initialData }: PosLayoutProps) {
         nombre: original.nombre,
         precioBase: original.precioBase,
         cantidad: 1,
+        nota: original.nota,
         extrasFijos: original.extrasFijos.map((e) => ({ ...e })),
         extrasLibres: original.extrasLibres.map((e) => ({ ...e })),
       };
@@ -213,10 +336,24 @@ export function PosLayout({ initialData }: PosLayoutProps) {
     });
   };
 
-  // 4. Agregar / Quitar extras
+  const handleSetLineNota = (nota: string | undefined) => {
+    const targetId = selectedLineId || ticketLines[ticketLines.length - 1]?.lineId;
+    if (!targetId) return;
+    setTicketLines((prev) =>
+      prev.map((l) => (l.lineId === targetId ? { ...l, nota } : l))
+    );
+  };
+
+  const handleClearLineNota = (lineId: string) => {
+    setTicketLines((prev) =>
+      prev.map((l) => (l.lineId === lineId ? { ...l, nota: undefined } : l))
+    );
+  };
+
   const handleAddToppingFijo = (top: ToppingFijo) => {
     const targetId = selectedLineId || ticketLines[ticketLines.length - 1]?.lineId;
     if (!targetId) return;
+    playPosSound("scan", soundEnabled);
 
     setTicketLines((prev) =>
       prev.map((l) =>
@@ -230,6 +367,7 @@ export function PosLayout({ initialData }: PosLayoutProps) {
   const handleAddExtraLibre = (monto: number, nota?: string) => {
     const targetId = selectedLineId || ticketLines[ticketLines.length - 1]?.lineId;
     if (!targetId || monto <= 0) return;
+    playPosSound("scan", soundEnabled);
 
     setTicketLines((prev) =>
       prev.map((l) =>
@@ -273,9 +411,11 @@ export function PosLayout({ initialData }: PosLayoutProps) {
   const handleLimpiarTicket = () => {
     setTicketLines([]);
     setSelectedLineId(null);
+    setModalidad("LOCAL");
+    setClienteNombre("");
+    setMultiplier(1);
   };
 
-  // 5. Cobro Flash
   const handleProcesarVenta = async (datosPago: {
     metodoPago: "EFECTIVO" | "QR" | "MIXTO";
     montoEfectivo: number;
@@ -295,12 +435,15 @@ export function PosLayout({ initialData }: PosLayoutProps) {
       montoQr: datosPago.montoQr,
       efectivoRecibido: datosPago.efectivoRecibido,
       vueltoEntregado: datosPago.vueltoEntregado,
+      modalidad,
+      clienteNombre: clienteNombre.trim() || undefined,
       items,
     });
 
     setIsProcessingSale(false);
 
     if (res.success && res.nroTicket && res.ventaId) {
+      playPosSound("cash", soundEnabled);
       setTurno((prev) => ({
         ...prev,
         saldoEfectivoEsperado: +(prev.saldoEfectivoEsperado + datosPago.montoEfectivo).toFixed(2),
@@ -319,6 +462,9 @@ export function PosLayout({ initialData }: PosLayoutProps) {
       setShowPostSaleBanner(true);
       setTicketLines([]);
       setSelectedLineId(null);
+      setModalidad("LOCAL");
+      setClienteNombre("");
+      setMultiplier(1);
       return true;
     }
 
@@ -326,7 +472,6 @@ export function PosLayout({ initialData }: PosLayoutProps) {
     return false;
   };
 
-  // 6. Salidas / Movimientos
   const handleConfirmarSalida = async (data: RegistrarSalidaInput): Promise<boolean> => {
     const res = await registrarSalidaDinero(data);
     if (res.success && res.movimientoId) {
@@ -361,7 +506,6 @@ export function PosLayout({ initialData }: PosLayoutProps) {
     return false;
   };
 
-  // 7. Foto de Rendición
   const handleGuardarFoto = async (movimientoId: string, base64: string): Promise<boolean> => {
     const res = await adjuntarComprobanteFoto(movimientoId, base64);
     if (res.success) {
@@ -372,7 +516,6 @@ export function PosLayout({ initialData }: PosLayoutProps) {
     return false;
   };
 
-  // 8. Cierre de Turno y Apertura
   const handleEjecutarCierre = async (montoContado: number) => {
     if (!turno) return null;
     const res = await cerrarTurnoCaja(turno.id, montoContado);
@@ -412,7 +555,6 @@ export function PosLayout({ initialData }: PosLayoutProps) {
     }
   };
 
-  // 9. Anular Venta (corrige ambos bolsillos de forma exacta)
   const handleConfirmarAnulacion = async (ventaId: string, pinAdmin: string): Promise<boolean> => {
     const res = await anularVenta(ventaId, pinAdmin);
     if (res.success) {
@@ -451,13 +593,17 @@ export function PosLayout({ initialData }: PosLayoutProps) {
         pendientesCount={pendientes.length}
         cajeraNombre={cajeraNombre}
         turnoCerrado={turnoCerrado}
+        soundEnabled={soundEnabled}
+        parkedTickets={parkedTickets}
+        onToggleSound={handleToggleSound}
+        onResumeParked={handleResumeParked}
+        onDeleteParked={handleDeleteParked}
         onOpenSalida={() => setIsSalidaOpen(true)}
         onOpenCintaTestigo={handleOpenCintaTestigo}
         onOpenPendientes={() => setIsPendientesOpen(true)}
         onOpenCierreCiego={() => setIsCierreCiegoOpen(true)}
       />
 
-      {/* Aviso de Turno Cerrado (impide ventas huérfanas) */}
       {turnoCerrado && (
         <div className="px-4 py-2 bg-amber-500/15 border-b border-amber-500/35 flex items-center justify-between gap-3 text-xs shrink-0">
           <div className="flex items-center gap-2 text-amber-300 font-medium">
@@ -474,7 +620,6 @@ export function PosLayout({ initialData }: PosLayoutProps) {
         </div>
       )}
 
-      {/* Banner de Error Visible */}
       {errorBanner && (
         <div className="px-4 py-2 bg-rose-500/15 border-b border-rose-500/35 flex items-center justify-between text-xs text-rose-300 shrink-0">
           <div className="flex items-center gap-2 font-medium">
@@ -498,8 +643,11 @@ export function PosLayout({ initialData }: PosLayoutProps) {
           toppingsFijos={initialData.toppingsFijos}
           ticketLines={ticketLines}
           selectedLine={selectedLine}
+          multiplier={multiplier}
           disabled={turnoCerrado}
+          onChangeMultiplier={setMultiplier}
           onSelectProducto={handleSelectProducto}
+          onSetLineNota={handleSetLineNota}
           onAddToppingFijo={handleAddToppingFijo}
           onAddExtraLibre={handleAddExtraLibre}
           onSplitOneUnit={handleSplitOneUnit}
@@ -509,12 +657,18 @@ export function PosLayout({ initialData }: PosLayoutProps) {
         <TicketCobroPanel
           lines={ticketLines}
           selectedLineId={selectedLineId}
+          modalidad={modalidad}
+          clienteNombre={clienteNombre}
           disabled={turnoCerrado}
+          onChangeModalidad={setModalidad}
+          onChangeClienteNombre={setClienteNombre}
           onSelectLine={(id) => setSelectedLineId(id)}
           onUpdateQty={handleUpdateQty}
           onRemoveLine={handleRemoveLine}
+          onClearLineNota={handleClearLineNota}
           onRemoveExtraFijo={handleRemoveExtraFijo}
           onRemoveExtraLibre={handleRemoveExtraLibre}
+          onParkTicket={handleParkCurrentTicket}
           onLimpiarTicket={handleLimpiarTicket}
           onProcesarVenta={handleProcesarVenta}
           isProcessing={isProcessingSale}

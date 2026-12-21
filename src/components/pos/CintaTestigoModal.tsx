@@ -217,8 +217,18 @@ export function CintaTestigoModal({
                     className="bg-[#161B25] border border-[#252B3B] rounded-xl p-3 font-mono text-xs text-[#E6EAF2]"
                   >
                     <div className="flex items-center justify-between gap-2 pb-2 mb-2 border-b border-dashed border-[#252B3B]">
-                      <div className="flex items-center gap-2">
+                      <div className="flex items-center gap-2 flex-wrap">
                         <span className="font-bold text-[#E6EAF2]">Ticket #{v.nroTicket}</span>
+                        {snap?.modalidad === "PARA_LLEVAR" && (
+                          <span className="px-1.5 py-0.5 rounded text-[9px] font-bold bg-amber-500/15 text-amber-300 border border-amber-500/30">
+                            LLEVAR
+                          </span>
+                        )}
+                        {snap?.clienteNombre && (
+                          <span className="text-[11px] text-sky-300 font-sans font-medium">
+                            · {snap.clienteNombre}
+                          </span>
+                        )}
                         <span className="text-[11px] text-[#5D667A] tabular-nums">
                           {v.fechaHora ? new Date(v.fechaHora).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : ""}
                         </span>
@@ -261,6 +271,11 @@ export function CintaTestigoModal({
                         <div key={i} className="flex justify-between items-start gap-2">
                           <div className="text-[#C5CBD6]">
                             <span>{it.nombre}</span>
+                            {it.nota && (
+                              <span className="text-[10px] text-sky-300 ml-1.5">
+                                ({it.nota})
+                              </span>
+                            )}
                             {it.extrasFijos?.map((ef, j) => (
                               <span key={j} className="text-[10px] text-emerald-400 ml-1.5">
                                 +{ef.nombre}
