@@ -1,7 +1,7 @@
 "use server";
 
 import { db, client } from "@/db";
-import { ventas, turnosCaja, productos, usuarios } from "@/db/schema";
+import { ventas, productos, usuarios } from "@/db/schema";
 import { eq, sql, and } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { despacharTestigoAsync } from "@/services/testigo-webhook";
@@ -140,9 +140,9 @@ export async function registrarVentaFlash(payload: RegistrarVentaPayload) {
       ventaId,
       totalFinal: totalFinalCalculado,
     };
-  } catch (err: any) {
+  } catch (err: unknown) {
     console.error("Error al registrar venta flash:", err);
-    return { success: false, error: err.message };
+    return { success: false, error: err instanceof Error ? err.message : "Error desconocido" };
   }
 }
 
@@ -177,8 +177,13 @@ export async function anularVenta(ventaId: string, pinAdmin: string) {
     });
 
     revalidatePath("/");
-    return { success: true, message: `Venta #${venta.nroTicket} anulada correctamente.` };
-  } catch (err: any) {
-    return { success: false, error: err.message };
+    return {
+      success: true,
+      message: `Venta #${venta.nroTicket} anulada correctamente.`,
+      montoEfectivo: venta.montoEfectivo,
+      montoQr: venta.montoQr,
+    };
+  } catch (err: unknown) {
+    return { success: false, error: err instanceof Error ? err.message : "Error desconocido" };
   }
 }

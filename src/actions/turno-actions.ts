@@ -1,8 +1,8 @@
 "use server";
 
-import { db, client } from "@/db";
+import { db } from "@/db";
 import { turnosCaja, usuarios, categorias, productos, toppingsFijos, ventas, movimientosCaja } from "@/db/schema";
-import { eq, desc, and, sql } from "drizzle-orm";
+import { eq, desc, and } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { despacharTestigoAsync } from "@/services/testigo-webhook";
 
@@ -70,9 +70,9 @@ export async function getTurnoActivo() {
       pendientesRendir,
       ultimasVentas,
     };
-  } catch (err: any) {
+  } catch (err: unknown) {
     console.error("Error al obtener turno activo:", err);
-    return { success: false, error: err.message };
+    return { success: false, error: err instanceof Error ? err.message : "Error desconocido" };
   }
 }
 
@@ -91,8 +91,8 @@ export async function abrirTurno(cajeraId: string, fondoInicialEfectivo: number)
 
     revalidatePath("/");
     return { success: true, nuevoTurnoId };
-  } catch (err: any) {
-    return { success: false, error: err.message };
+  } catch (err: unknown) {
+    return { success: false, error: err instanceof Error ? err.message : "Error desconocido" };
   }
 }
 
@@ -136,7 +136,7 @@ export async function cerrarTurnoCaja(turnoId: string, efectivoContadoCiego: num
           conteo[it.nombre].cantidad += 1;
           conteo[it.nombre].total += it.totalItem;
         }
-      } catch (e) {}
+      } catch {}
     }
 
     const top5 = Object.values(conteo)
@@ -164,7 +164,7 @@ export async function cerrarTurnoCaja(turnoId: string, efectivoContadoCiego: num
 
     revalidatePath("/");
     return { success: true, reporteZ };
-  } catch (err: any) {
-    return { success: false, error: err.message };
+  } catch (err: unknown) {
+    return { success: false, error: err instanceof Error ? err.message : "Error desconocido" };
   }
 }

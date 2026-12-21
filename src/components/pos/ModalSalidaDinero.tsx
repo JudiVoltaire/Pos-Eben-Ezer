@@ -3,13 +3,7 @@
 import React, { useState } from "react";
 import { X, Banknote, QrCode, Check, Delete, ArrowUpRight } from "lucide-react";
 import { RegistrarSalidaInput } from "@/actions/movimiento-actions";
-
-interface Usuario {
-  id: string;
-  nombre: string;
-  rol: "ADMIN" | "CAJERA" | "LOGISTICA";
-  pin4Digitos: string;
-}
+import { Usuario } from "./types";
 
 interface ModalSalidaDineroProps {
   isOpen: boolean;
@@ -43,10 +37,10 @@ export function ModalSalidaDinero({
   if (!isOpen) return null;
 
   const motivos = [
-    { label: "Compra Insumos / Logística", tipo: "GASTO_INSUMOS" as const, mot: "Compra de Insumos / Mercado" },
-    { label: "Gas / Servicios Urgentes", tipo: "GASTO_INSUMOS" as const, mot: "Compra Garrafa Gas / Servicios" },
-    { label: "Retiro a Bóveda / Seguridad", tipo: "RETIRO_BOVEDA" as const, mot: "Retiro de Seguridad a Bóveda" },
-    { label: "Ingreso Extra de Cambio", tipo: "INGRESO_CAMBIO" as const, mot: "Ingreso de Monedas / Cambio" },
+    { label: "Compra Insumos", tipo: "GASTO_INSUMOS" as const, mot: "Compra de Insumos / Mercado" },
+    { label: "Gas / Servicios", tipo: "GASTO_INSUMOS" as const, mot: "Compra Garrafa Gas / Servicios" },
+    { label: "Retiro a Bóveda", tipo: "RETIRO_BOVEDA" as const, mot: "Retiro de Seguridad a Bóveda" },
+    { label: "Ingreso Cambio", tipo: "INGRESO_CAMBIO" as const, mot: "Ingreso de Monedas / Cambio" },
   ];
 
   const handleKey = (n: string) => {
@@ -67,7 +61,7 @@ export function ModalSalidaDinero({
       return;
     }
     if (pinReceptor.length !== 4) {
-      setErrorMessage("La persona que recibe debe validar su PIN de 4 dígitos.");
+      setErrorMessage("Falta el PIN de 4 dígitos de quien recibe.");
       return;
     }
 
@@ -94,165 +88,170 @@ export function ModalSalidaDinero({
       setNotaOpcional("");
       onClose();
     } else {
-      setErrorMessage("El PIN ingresado no coincide con el receptor seleccionado.");
+      setErrorMessage("El PIN no coincide con el receptor seleccionado.");
     }
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-[#14171D]/80 backdrop-blur-sm flex items-center justify-center p-3 select-none">
-      <div className="bg-[#161920] border border-[#262B36] rounded-lg w-full max-w-lg shadow-2xl overflow-hidden flex flex-col max-h-[92vh]">
+    <div
+      role="dialog"
+      aria-modal="true"
+      className="fixed inset-0 z-50 bg-black/70 backdrop-blur-xs flex items-center justify-center p-3 select-none"
+    >
+      <div className="bg-[#131720] border border-[#252B3B] rounded-2xl w-full max-w-2xl shadow-2xl overflow-hidden flex flex-col max-h-[94vh]">
         {/* Encabezado */}
-        <div className="h-12 px-4 bg-[#14171D] border-b border-[#262B36] flex items-center justify-between shrink-0">
+        <div className="h-12 px-4 bg-[#0E1117] border-b border-[#252B3B] flex items-center justify-between shrink-0">
           <div className="flex items-center gap-2">
-            <ArrowUpRight className="w-4 h-4 text-[#FB7185]" strokeWidth={1.75} />
-            <h3 className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#E5E9F0]">
-              SALIDA DE DINERO DE CAJA
+            <ArrowUpRight className="w-4 h-4 text-rose-400" strokeWidth={2} />
+            <h3 className="text-xs font-semibold uppercase tracking-wider text-[#E6EAF2]">
+              Movimiento de Caja (Salida / Cambio)
             </h3>
           </div>
           <button
+            type="button"
             onClick={onClose}
-            className="text-[#7D8597] hover:text-[#E5E9F0] p-1 rounded hover:bg-[#1E222B] transition-colors cursor-pointer"
+            className="text-[#8B95A9] hover:text-[#E6EAF2] p-1 rounded-lg hover:bg-[#1A1F2B] transition-colors cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
-        {/* Cuerpo */}
-        <div className="p-4 space-y-3.5 overflow-y-auto">
-          {/* Paso 1: Selector Obligatorio de Bolsillo */}
-          <div>
-            <label className="text-[10px] font-semibold uppercase tracking-[0.08em] text-[#7D8597] block mb-1.5">
-              1. ¿DE DÓNDE SALE EL DINERO?
-            </label>
-            <div className="grid grid-cols-2 gap-2">
-              <button
-                type="button"
-                onClick={() => setBolsillo("EFECTIVO_CAJON")}
-                className={`h-10 px-3 rounded-lg border text-xs font-semibold flex items-center justify-center gap-2 transition-all duration-75 cursor-pointer ${
-                  bolsillo === "EFECTIVO_CAJON"
-                    ? "bg-[#1A2421] border-[#10B981]/50 text-[#34D399]"
-                    : "bg-[#1E222B] border-[#2D3340] text-[#7D8597] hover:text-[#E5E9F0]"
-                }`}
-              >
-                <Banknote className="w-4 h-4 text-[#34D399]" strokeWidth={1.75} />
-                <span>Efectivo en Cajón</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setBolsillo("QR_BANCO")}
-                className={`h-10 px-3 rounded-lg border text-xs font-semibold flex items-center justify-center gap-2 transition-all duration-75 cursor-pointer ${
-                  bolsillo === "QR_BANCO"
-                    ? "bg-[#15232D] border-[#0284C7]/50 text-[#38BDF8]"
-                    : "bg-[#1E222B] border-[#2D3340] text-[#7D8597] hover:text-[#E5E9F0]"
-                }`}
-              >
-                <QrCode className="w-4 h-4 text-[#38BDF8]" strokeWidth={1.75} />
-                <span>Banco / QR</span>
-              </button>
-            </div>
-          </div>
-
-          {/* Paso 2: Motivo */}
-          <div>
-            <label className="text-[10px] font-semibold uppercase tracking-[0.08em] text-[#7D8597] block mb-1.5">
-              2. ¿PARA QUÉ ES LA SALIDA?
-            </label>
-            <div className="grid grid-cols-2 gap-1.5">
-              {motivos.map((m, idx) => (
+        {/* Cuerpo en 2 columnas para evitar scroll en pantallas estándar */}
+        <div className="p-4 grid grid-cols-1 md:grid-cols-2 gap-4 overflow-y-auto">
+          {/* Columna Izquierda: Datos */}
+          <div className="space-y-3">
+            <div>
+              <label className="text-[10px] font-semibold uppercase tracking-wider text-[#8B95A9] block mb-1.5">
+                1. Bolsillo
+              </label>
+              <div className="grid grid-cols-2 gap-2">
                 <button
-                  key={idx}
                   type="button"
-                  onClick={() => {
-                    setTipo(m.tipo);
-                    setMotivo(m.mot);
-                  }}
-                  className={`h-9 px-3 rounded-lg border text-xs font-medium transition-all duration-75 text-left cursor-pointer flex items-center ${
-                    motivo === m.mot
-                      ? "bg-[#252B37] border-[#363E4F] text-[#E5E9F0] font-semibold"
-                      : "bg-[#1E222B] border-[#2D3340] text-[#7D8597] hover:text-[#E5E9F0]"
+                  onClick={() => setBolsillo("EFECTIVO_CAJON")}
+                  className={`h-9 px-3 rounded-lg border text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
+                    bolsillo === "EFECTIVO_CAJON"
+                      ? "bg-emerald-500/15 border-emerald-500/50 text-emerald-300"
+                      : "bg-[#1A1F2B] border-[#252B3B] text-[#8B95A9] hover:text-[#E6EAF2]"
                   }`}
                 >
-                  {m.label}
+                  <Banknote className="w-3.5 h-3.5" />
+                  <span>Efectivo</span>
                 </button>
-              ))}
+                <button
+                  type="button"
+                  onClick={() => setBolsillo("QR_BANCO")}
+                  className={`h-9 px-3 rounded-lg border text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
+                    bolsillo === "QR_BANCO"
+                      ? "bg-sky-500/15 border-sky-500/50 text-sky-300"
+                      : "bg-[#1A1F2B] border-[#252B3B] text-[#8B95A9] hover:text-[#E6EAF2]"
+                  }`}
+                >
+                  <QrCode className="w-3.5 h-3.5" />
+                  <span>Banco / QR</span>
+                </button>
+              </div>
             </div>
-          </div>
 
-          {/* Monto y Receptor */}
-          <div className="grid grid-cols-2 gap-2.5">
             <div>
-              <label className="text-[10px] font-semibold uppercase tracking-[0.08em] text-[#7D8597] block mb-1">
-                MONTO A RETIRAR (BS.)
+              <label className="text-[10px] font-semibold uppercase tracking-wider text-[#8B95A9] block mb-1.5">
+                2. Motivo
+              </label>
+              <div className="grid grid-cols-2 gap-1.5">
+                {motivos.map((m, idx) => (
+                  <button
+                    key={idx}
+                    type="button"
+                    onClick={() => {
+                      setTipo(m.tipo);
+                      setMotivo(m.mot);
+                    }}
+                    className={`h-8 px-2.5 rounded-lg border text-xs font-medium text-left transition-colors cursor-pointer truncate ${
+                      motivo === m.mot
+                        ? "bg-[#242B3D] border-[#3B4661] text-[#E6EAF2] font-semibold"
+                        : "bg-[#1A1F2B] border-[#252B3B] text-[#8B95A9] hover:text-[#E6EAF2]"
+                    }`}
+                  >
+                    {m.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-2">
+              <div>
+                <label className="text-[10px] font-semibold uppercase tracking-wider text-[#8B95A9] block mb-1">
+                  Monto (Bs.)
+                </label>
+                <input
+                  type="number"
+                  min="0"
+                  step="0.5"
+                  placeholder="0.00"
+                  value={montoStr}
+                  onChange={(e) => setMontoStr(e.target.value)}
+                  className="w-full h-10 bg-[#0E1117] border border-[#252B3B] focus:border-[#3B4661] text-[#E6EAF2] text-base font-bold font-mono rounded-lg px-3 text-center focus:outline-none tabular-nums"
+                />
+              </div>
+
+              <div>
+                <label className="text-[10px] font-semibold uppercase tracking-wider text-[#8B95A9] block mb-1">
+                  Receptor
+                </label>
+                <select
+                  value={receptorId}
+                  onChange={(e) => setReceptorId(e.target.value)}
+                  className="w-full h-10 bg-[#0E1117] border border-[#252B3B] focus:border-[#3B4661] text-[#E6EAF2] text-xs font-medium rounded-lg px-2 focus:outline-none"
+                >
+                  {usuarios.map((u) => (
+                    <option key={u.id} value={u.id}>
+                      {u.nombre}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+
+            <div>
+              <label className="text-[10px] font-semibold uppercase tracking-wider text-[#8B95A9] block mb-1">
+                Observación (opcional)
               </label>
               <input
-                type="number"
-                placeholder="0.00"
-                value={montoStr}
-                onChange={(e) => setMontoStr(e.target.value)}
-                className="w-full h-10 bg-[#12151A] border border-[#2D3340] text-[#E5E9F0] text-lg font-bold font-mono rounded-lg px-3 text-center focus:outline-none focus:border-[#3B4252] tabular-nums"
+                type="text"
+                placeholder="Ej. Verduras, gas, cambio..."
+                value={notaOpcional}
+                onChange={(e) => setNotaOpcional(e.target.value)}
+                className="w-full h-9 bg-[#0E1117] border border-[#252B3B] focus:border-[#3B4661] text-[#E6EAF2] placeholder-[#5D667A] text-xs rounded-lg px-2.5 focus:outline-none"
               />
             </div>
-
-            <div>
-              <label className="text-[10px] font-semibold uppercase tracking-[0.08em] text-[#7D8597] block mb-1">
-                ¿QUIÉN RECIBE EL DINERO?
-              </label>
-              <select
-                value={receptorId}
-                onChange={(e) => setReceptorId(e.target.value)}
-                className="w-full h-10 bg-[#12151A] border border-[#2D3340] text-[#E5E9F0] text-xs font-medium rounded-lg px-2.5 focus:outline-none focus:border-[#3B4252]"
-              >
-                {usuarios.map((u) => (
-                  <option key={u.id} value={u.id}>
-                    {u.nombre} ({u.rol})
-                  </option>
-                ))}
-              </select>
-            </div>
           </div>
 
-          <div>
-            <label className="text-[10px] font-semibold uppercase tracking-[0.08em] text-[#7D8597] block mb-1">
-              DETALLE U OBSERVACIÓN (OPCIONAL)
-            </label>
-            <input
-              type="text"
-              placeholder="ej. Verduras para almuerzo, Gas de reposición..."
-              value={notaOpcional}
-              onChange={(e) => setNotaOpcional(e.target.value)}
-              className="w-full h-8 bg-[#12151A] border border-[#2D3340] text-[#E5E9F0] placeholder-[#646E82] text-xs rounded-lg px-2.5 focus:outline-none focus:border-[#3B4252]"
-            />
-          </div>
-
-          {/* Paso 3: Firma Digital con PIN */}
-          <div className="bg-[#12151A] p-3 rounded-lg border border-[#262B36]">
-            <div className="flex items-center justify-between mb-2">
-              <span className="text-[10px] font-semibold uppercase tracking-[0.08em] text-[#7D8597]">
-                PIN DE 4 DÍGITOS DE QUIEN RECIBE
+          {/* Columna Derecha: Firma PIN */}
+          <div className="bg-[#0E1117] p-3.5 rounded-xl border border-[#252B3B] flex flex-col justify-between">
+            <div className="flex items-center justify-between mb-3">
+              <span className="text-[10px] font-semibold uppercase tracking-wider text-[#8B95A9]">
+                3. Firma PIN (4 dígitos)
               </span>
               <div className="flex gap-2">
                 {[0, 1, 2, 3].map((idx) => (
                   <div
                     key={idx}
-                    className={`w-2.5 h-2.5 rounded-full border transition-all duration-75 ${
+                    className={`w-3 h-3 rounded-full border transition-colors ${
                       pinReceptor.length > idx
-                        ? "bg-[#FB7185] border-[#FB7185]"
-                        : "border-[#2D3340] bg-[#1E222B]"
+                        ? "bg-rose-400 border-rose-400"
+                        : "border-[#252B3B] bg-[#1A1F2B]"
                     }`}
                   />
                 ))}
               </div>
             </div>
 
-            {/* Teclado Táctil */}
-            <div className="grid grid-cols-3 gap-1.5 max-w-[240px] mx-auto">
+            <div className="grid grid-cols-3 gap-1.5 max-w-[230px] mx-auto w-full">
               {[1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => (
                 <button
                   key={n}
                   type="button"
                   onClick={() => handleKey(n.toString())}
-                  className="h-10 bg-[#1E222B] hover:bg-[#252A35] active:translate-y-[1px] text-[#E5E9F0] font-bold text-base font-mono rounded-lg border border-[#2D3340] transition-all duration-75 cursor-pointer tabular-nums"
+                  className="h-10 bg-[#1A1F2B] hover:bg-[#222838] active:scale-[0.97] text-[#E6EAF2] font-bold text-base font-mono rounded-lg border border-[#252B3B] transition-all cursor-pointer tabular-nums"
                 >
                   {n}
                 </button>
@@ -261,33 +260,33 @@ export function ModalSalidaDinero({
               <button
                 type="button"
                 onClick={() => handleKey("0")}
-                className="h-10 bg-[#1E222B] hover:bg-[#252A35] active:translate-y-[1px] text-[#E5E9F0] font-bold text-base font-mono rounded-lg border border-[#2D3340] transition-all duration-75 cursor-pointer tabular-nums"
+                className="h-10 bg-[#1A1F2B] hover:bg-[#222838] active:scale-[0.97] text-[#E6EAF2] font-bold text-base font-mono rounded-lg border border-[#252B3B] transition-all cursor-pointer tabular-nums"
               >
                 0
               </button>
               <button
                 type="button"
                 onClick={handleBackspace}
-                className="h-10 bg-[#1E222B] hover:bg-[rgba(244,63,94,0.15)] text-[#FB7185] font-bold rounded-lg border border-[#2D3340] transition-all duration-75 cursor-pointer flex items-center justify-center"
+                className="h-10 bg-[#1A1F2B] hover:bg-rose-500/15 text-rose-400 rounded-lg border border-[#252B3B] transition-colors cursor-pointer flex items-center justify-center"
               >
-                <Delete className="w-4 h-4" strokeWidth={1.75} />
+                <Delete className="w-4 h-4" />
               </button>
             </div>
 
-            {errorMessage && (
-              <p className="text-xs font-medium text-[#FB7185] text-center mt-2">
-                {errorMessage}
-              </p>
-            )}
+            <div className="min-h-[20px] mt-2 text-center">
+              {errorMessage && (
+                <p className="text-[11px] font-medium text-rose-400">{errorMessage}</p>
+              )}
+            </div>
           </div>
         </div>
 
-        {/* Pie de Confirmación */}
-        <div className="p-3 bg-[#14171D] border-t border-[#262B36] flex gap-2 shrink-0">
+        {/* Pie */}
+        <div className="p-3 bg-[#0E1117] border-t border-[#252B3B] flex gap-2 shrink-0">
           <button
             type="button"
             onClick={onClose}
-            className="flex-1 h-10 bg-[#1E222B] hover:bg-[#252A35] text-[#7D8597] hover:text-[#E5E9F0] font-medium text-xs rounded-lg border border-[#2D3340] transition-all duration-75 cursor-pointer"
+            className="flex-1 h-10 bg-[#1A1F2B] hover:bg-[#222838] text-[#8B95A9] hover:text-[#E6EAF2] font-medium text-xs rounded-xl border border-[#252B3B] transition-colors cursor-pointer"
           >
             Cancelar
           </button>
@@ -295,10 +294,10 @@ export function ModalSalidaDinero({
             type="button"
             disabled={isSubmitting || pinReceptor.length !== 4 || !montoStr}
             onClick={handleSubmit}
-            className="flex-2 h-10 bg-[#FB7185] hover:bg-[#F43F5E] disabled:opacity-40 text-[#0B0F14] font-bold text-xs uppercase tracking-wider rounded-lg transition-all duration-75 cursor-pointer flex items-center justify-center gap-1.5"
+            className="flex-[2] h-10 bg-rose-500 hover:bg-rose-400 disabled:opacity-35 text-[#0E1117] font-bold text-xs uppercase tracking-wider rounded-xl transition-colors cursor-pointer flex items-center justify-center gap-1.5"
           >
-            <Check className="w-4 h-4 text-[#0B0F14]" strokeWidth={2} />
-            <span>{isSubmitting ? "Guardando..." : "Guardar Salida de Dinero"}</span>
+            <Check className="w-4 h-4" strokeWidth={2.25} />
+            <span>{isSubmitting ? "Registrando..." : "Confirmar Movimiento"}</span>
           </button>
         </div>
       </div>

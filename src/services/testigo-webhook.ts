@@ -1,10 +1,49 @@
+interface TestigoVentaData {
+  nroTicket: number;
+  totalFinal?: number;
+  metodoPago: string;
+  montoEfectivo?: number;
+  montoQr?: number;
+  items?: { nombre: string }[];
+}
+
+interface TestigoSalidaData {
+  monto?: number;
+  bolsillo: string;
+  motivo: string;
+  tipo: string;
+  receptorNombre?: string;
+  notaOpcional?: string;
+}
+
+interface TestigoAnulacionData {
+  nroTicket: number;
+  totalFinal?: number;
+}
+
+interface TestigoCierreZData {
+  saldoEfectivoEsperado?: number;
+  efectivoContadoCiego?: number;
+  diferenciaEfectivo?: number;
+  saldoQrAcumulado?: number;
+  totalVentasRealizadas?: number;
+}
+
+type TestigoPayload =
+  | { tipo: "VENTA"; data: TestigoVentaData }
+  | { tipo: "SALIDA"; data: TestigoSalidaData }
+  | { tipo: "ANULACION"; data: TestigoAnulacionData }
+  | { tipo: "CIERRE_Z"; data: TestigoCierreZData };
+
 // Servicio de Auditoría Externa Asíncrono (Telegram / Webhook)
-export async function despacharTestigoAsync(tipo: "VENTA" | "SALIDA" | "ANULACION" | "CIERRE_Z", data: any) {
+export async function despacharTestigoAsync(
+  tipo: TestigoPayload["tipo"],
+  data: TestigoVentaData | TestigoSalidaData | TestigoAnulacionData | TestigoCierreZData
+) {
   const token = process.env.TELEGRAM_BOT_TOKEN;
   const chatId = process.env.TELEGRAM_CHAT_ID;
 
   if (!token || !chatId) {
-    // Si no está configurado Telegram, no bloquea nada
     return;
   }
 
@@ -12,27 +51,35 @@ export async function despacharTestigoAsync(tipo: "VENTA" | "SALIDA" | "ANULACIO
   const ahora = new Date().toLocaleTimeString("es-BO", { hour: "2-digit", minute: "2-digit" });
 
   if (tipo === "VENTA") {
-    mensaje = `[VENTA #${data.nroTicket}] [${ahora}]\n` +
-      `*Total:* Bs. ${data.totalFinal?.toFixed(2)}\n` +
-      `*Método:* ${data.metodoPago} (Efectivo: Bs. ${data.montoEfectivo?.toFixed(2)} | QR: Bs. ${data.montoQr?.toFixed(2)})\n` +
-      `*Ítems:* ${(data.items || []).map((i: any) => i.nombre).join(", ")}`;
+    const d = data as TestigoVentaData;
+    mensaje =
+      `[VENTA #${d.nroTicket}] [${ahora}]\n` +
+      `*Total:* Bs. ${d.totalFinal?.toFixed(2)}\n` +
+      `*Método:* ${d.metodoPago} (Efectivo: Bs. ${d.montoEfectivo?.toFixed(2)} | QR: Bs. ${d.montoQr?.toFixed(2)})\n` +
+      `*Ítems:* ${(d.items || []).map((i) => i.nombre).join(", ")}`;
   } else if (tipo === "SALIDA") {
-    mensaje = `[SALIDA DE CAJA] [${ahora}]\n` +
-      `*Monto:* Bs. ${data.monto?.toFixed(2)} (${data.bolsillo})\n` +
-      `*Motivo:* ${data.motivo} (${data.tipo})\n` +
-      `*Receptor:* ${data.receptorNombre || "Personal"} (Firmado con PIN)\n` +
-      (data.notaOpcional ? `*Nota:* "${data.notaOpcional}"` : "");
+    const d = data as TestigoSalidaData;
+    mensaje =
+      `[SALIDA DE CAJA] [${ahora}]\n` +
+      `*Monto:* Bs. ${d.monto?.toFixed(2)} (${d.bolsillo})\n` +
+      `*Motivo:* ${d.motivo} (${d.tipo})\n` +
+      `*Receptor:* ${d.receptorNombre || "Personal"} (Firmado con PIN)\n` +
+      (d.notaOpcional ? `*Nota:* "${d.notaOpcional}"` : "");
   } else if (tipo === "ANULACION") {
-    mensaje = `[VENTA ANULADA #${data.nroTicket}] [${ahora}]\n` +
-      `*Monto Revertido:* Bs. ${data.totalFinal?.toFixed(2)}\n` +
+    const d = data as TestigoAnulacionData;
+    mensaje =
+      `[VENTA ANULADA #${d.nroTicket}] [${ahora}]\n` +
+      `*Monto Revertido:* Bs. ${d.totalFinal?.toFixed(2)}\n` +
       `*Autorizado por:* Administrador (PIN verificado)`;
   } else if (tipo === "CIERRE_Z") {
-    mensaje = `[REPORTE Z - CIERRE DE TURNO] [${ahora}]\n` +
-      `*Esperado en Cajón:* Bs. ${data.saldoEfectivoEsperado?.toFixed(2)}\n` +
-      `*Contado Físico:* Bs. ${data.efectivoContadoCiego?.toFixed(2)}\n` +
-      `*Diferencia:* Bs. ${data.diferenciaEfectivo?.toFixed(2)}\n` +
-      `*Total QR Acumulado:* Bs. ${data.saldoQrAcumulado?.toFixed(2)}\n` +
-      `*Total Ventas:* ${data.totalVentasRealizadas}`;
+    const d = data as TestigoCierreZData;
+    mensaje =
+      `[REPORTE Z - CIERRE DE TURNO] [${ahora}]\n` +
+      `*Esperado en Cajón:* Bs. ${d.saldoEfectivoEsperado?.toFixed(2)}\n` +
+      `*Contado Físico:* Bs. ${d.efectivoContadoCiego?.toFixed(2)}\n` +
+      `*Diferencia:* Bs. ${d.diferenciaEfectivo?.toFixed(2)}\n` +
+      `*Total QR Acumulado:* Bs. ${d.saldoQrAcumulado?.toFixed(2)}\n` +
+      `*Total Ventas:* ${d.totalVentasRealizadas}`;
   }
 
   try {
@@ -45,7 +92,7 @@ export async function despacharTestigoAsync(tipo: "VENTA" | "SALIDA" | "ANULACIO
         parse_mode: "Markdown",
       }),
     }).catch(() => {});
-  } catch (err) {
+  } catch {
     // Falla silenciosa para no interrumpir el flujo transaccional
   }
 }

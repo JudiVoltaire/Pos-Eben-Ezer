@@ -1,8 +1,8 @@
 "use server";
 
 import { db, client } from "@/db";
-import { movimientosCaja, turnosCaja, usuarios, ventas } from "@/db/schema";
-import { eq, desc, and } from "drizzle-orm";
+import { movimientosCaja, usuarios, ventas } from "@/db/schema";
+import { eq, desc } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { despacharTestigoAsync } from "@/services/testigo-webhook";
 
@@ -95,9 +95,9 @@ export async function registrarSalidaDinero(input: RegistrarSalidaInput) {
 
     revalidatePath("/");
     return { success: true, movimientoId };
-  } catch (err: any) {
+  } catch (err: unknown) {
     console.error("Error al registrar salida de dinero:", err);
-    return { success: false, error: err.message };
+    return { success: false, error: err instanceof Error ? err.message : "Error desconocido" };
   }
 }
 
@@ -114,8 +114,8 @@ export async function adjuntarComprobanteFoto(movimientoId: string, fotoBase64: 
 
     revalidatePath("/");
     return { success: true, message: "Foto del recibo guardada correctamente." };
-  } catch (err: any) {
-    return { success: false, error: err.message };
+  } catch (err: unknown) {
+    return { success: false, error: err instanceof Error ? err.message : "Error desconocido" };
   }
 }
 
@@ -151,7 +151,7 @@ export async function getCintaTestigoTurno(turnoId: string) {
     ].sort((a, b) => new Date(b.timestamp || "").getTime() - new Date(a.timestamp || "").getTime());
 
     return { success: true, eventos };
-  } catch (err: any) {
-    return { success: false, error: err.message };
+  } catch (err: unknown) {
+    return { success: false, error: err instanceof Error ? err.message : "Error desconocido" };
   }
 }

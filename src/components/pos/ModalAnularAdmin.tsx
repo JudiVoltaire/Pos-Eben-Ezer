@@ -1,26 +1,68 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import { X, Delete, ShieldAlert } from "lucide-react";
+
+interface TicketAAnular {
+  nroTicket: number;
+  ventaId: string;
+  total: number;
+}
 
 interface ModalAnularAdminProps {
   isOpen: boolean;
   onClose: () => void;
-  ultimoTicket: { nroTicket: number; ventaId: string; total: number } | null;
+  ticket: TicketAAnular | null;
   onConfirmarAnulacion: (ventaId: string, pinAdmin: string) => Promise<boolean>;
 }
 
 export function ModalAnularAdmin({
   isOpen,
   onClose,
-  ultimoTicket,
+  ticket,
   onConfirmarAnulacion,
 }: ModalAnularAdminProps) {
   const [pinAdmin, setPinAdmin] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
 
-  if (!isOpen || !ultimoTicket) return null;
+  const handleAnular = useCallback(async () => {
+    if (!ticket) return;
+    if (pinAdmin.length !== 4) {
+      setErrorMessage("Ingresa los 4 dígitos del PIN de Administrador.");
+      return;
+    }
+
+    setIsSubmitting(true);
+    const ok = await onConfirmarAnulacion(ticket.ventaId, pinAdmin);
+    setIsSubmitting(false);
+
+    if (ok) {
+      setPinAdmin("");
+      onClose();
+    } else {
+      setErrorMessage("PIN de Administrador incorrecto.");
+    }
+  }, [ticket, pinAdmin, onConfirmarAnulacion, onClose]);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key >= "0" && e.key <= "9") {
+        setPinAdmin((prev) => (prev.length < 4 ? prev + e.key : prev));
+        setErrorMessage("");
+      } else if (e.key === "Backspace") {
+        setPinAdmin((prev) => prev.slice(0, -1));
+      } else if (e.key === "Enter" && pinAdmin.length === 4) {
+        e.preventDefault();
+        handleAnular();
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [isOpen, pinAdmin.length, handleAnular]);
+
+  if (!isOpen || !ticket) return null;
 
   const handleKeyPress = (num: string) => {
     if (pinAdmin.length < 4) {
@@ -29,104 +71,83 @@ export function ModalAnularAdmin({
     }
   };
 
-  const handleDeletePin = () => {
-    setPinAdmin((prev) => prev.slice(0, -1));
-  };
-
-  const handleAnular = async () => {
-    if (pinAdmin.length !== 4) {
-      setErrorMessage("Ingresa los 4 dígitos del PIN de Administrador.");
-      return;
-    }
-
-    setIsSubmitting(true);
-    const ok = await onConfirmarAnulacion(ultimoTicket.ventaId, pinAdmin);
-    setIsSubmitting(false);
-
-    if (ok) {
-      setPinAdmin("");
-      onClose();
-    } else {
-      setErrorMessage("El PIN de Administrador es incorrecto.");
-    }
-  };
-
   return (
-    <div className="fixed inset-0 z-50 bg-[#14171D]/80 backdrop-blur-sm flex items-center justify-center p-3 select-none">
-      <div className="bg-[#161920] border border-[#262B36] rounded-lg w-full max-w-sm shadow-2xl overflow-hidden flex flex-col">
-        {/* Encabezado */}
-        <div className="h-12 px-4 bg-[#14171D] border-b border-[#262B36] flex items-center justify-between shrink-0">
+    <div
+      role="dialog"
+      aria-modal="true"
+      className="fixed inset-0 z-50 bg-black/75 backdrop-blur-xs flex items-center justify-center p-3 select-none"
+    >
+      <div className="bg-[#131720] border border-[#252B3B] rounded-2xl w-full max-w-sm shadow-2xl overflow-hidden flex flex-col">
+        <div className="h-12 px-4 bg-[#0E1117] border-b border-[#252B3B] flex items-center justify-between shrink-0">
           <div className="flex items-center gap-2">
-            <ShieldAlert className="w-4 h-4 text-[#FB7185]" strokeWidth={1.75} />
-            <h3 className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#E5E9F0]">
-              ANULAR VENTA · TICKET #{ultimoTicket.nroTicket}
+            <ShieldAlert className="w-4 h-4 text-rose-400" strokeWidth={2} />
+            <h3 className="text-xs font-semibold uppercase tracking-wider text-[#E6EAF2]">
+              Anular Ticket #{ticket.nroTicket}
             </h3>
           </div>
           <button
+            type="button"
             onClick={onClose}
-            className="text-[#7D8597] hover:text-[#E5E9F0] p-1 rounded hover:bg-[#1E222B] transition-colors cursor-pointer"
+            className="text-[#8B95A9] hover:text-[#E6EAF2] p-1 rounded-lg hover:bg-[#1A1F2B] cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
-        {/* Contenido */}
-        <div className="p-4 space-y-3.5">
-          <div className="bg-[#1E222B] border border-[#2D3340] border-l-[3px] border-l-[#FB7185] rounded-lg p-3 text-center">
-            <p className="text-xs text-[#E5E9F0]">
-              ¿Deseas anular la venta del ticket #{ultimoTicket.nroTicket} por{" "}
-              <strong className="text-[#FB7185] font-bold font-mono tabular-nums">
-                Bs. {ultimoTicket.total.toFixed(2)}
+        <div className="p-4 space-y-4">
+          <div className="bg-[#1A1F2B] border border-[#252B3B] border-l-[3px] border-l-rose-400 rounded-xl p-3 text-center">
+            <p className="text-xs text-[#E6EAF2]">
+              Se revertirá la venta #{ticket.nroTicket} por{" "}
+              <strong className="text-rose-400 font-bold font-mono tabular-nums">
+                Bs. {ticket.total.toFixed(2)}
               </strong>
-              ?
             </p>
-            <p className="text-[10px] text-[#7D8597] mt-1 font-medium">
-              Esta acción cancelará la venta, restará el dinero de la caja y registrará la anulación.
+            <p className="text-[11px] text-[#8B95A9] mt-1">
+              El monto será descontado automáticamente de su bolsillo correspondiente.
             </p>
           </div>
 
           <div>
-            <div className="flex items-center justify-between mb-2">
-              <span className="text-[10px] font-semibold uppercase tracking-[0.08em] text-[#7D8597]">
-                PIN DE 4 DÍGITOS DEL ADMINISTRADOR:
+            <div className="flex items-center justify-between mb-2.5">
+              <span className="text-[10px] font-semibold uppercase tracking-wider text-[#8B95A9]">
+                PIN de Administrador
               </span>
               <div className="flex gap-2">
                 {[0, 1, 2, 3].map((idx) => (
                   <div
                     key={idx}
-                    className={`w-2.5 h-2.5 rounded-full border transition-all duration-75 ${
+                    className={`w-3 h-3 rounded-full border transition-colors ${
                       pinAdmin.length > idx
-                        ? "bg-[#FB7185] border-[#FB7185]"
-                        : "border-[#2D3340] bg-[#1E222B]"
+                        ? "bg-rose-400 border-rose-400"
+                        : "border-[#252B3B] bg-[#1A1F2B]"
                     }`}
                   />
                 ))}
               </div>
             </div>
 
-            {/* Teclado numérico táctil */}
             <div className="grid grid-cols-3 gap-1.5 max-w-[240px] mx-auto">
               {["1", "2", "3", "4", "5", "6", "7", "8", "9"].map((n) => (
                 <button
                   key={n}
                   type="button"
                   onClick={() => handleKeyPress(n)}
-                  className="h-10 bg-[#1E222B] hover:bg-[#252A35] active:translate-y-[1px] text-[#E5E9F0] text-lg font-bold font-mono rounded-lg border border-[#2D3340] transition-all duration-75 cursor-pointer tabular-nums"
+                  className="h-10 bg-[#1A1F2B] hover:bg-[#222838] active:scale-[0.97] text-[#E6EAF2] text-base font-bold font-mono rounded-lg border border-[#252B3B] cursor-pointer tabular-nums"
                 >
                   {n}
                 </button>
               ))}
               <button
                 type="button"
-                onClick={handleDeletePin}
-                className="h-10 bg-[#1E222B] hover:bg-[rgba(244,63,94,0.15)] text-[#FB7185] flex items-center justify-center rounded-lg border border-[#2D3340] transition-all duration-75 cursor-pointer"
+                onClick={() => setPinAdmin((prev) => prev.slice(0, -1))}
+                className="h-10 bg-[#1A1F2B] hover:bg-rose-500/15 text-rose-400 flex items-center justify-center rounded-lg border border-[#252B3B] cursor-pointer"
               >
-                <Delete className="w-4 h-4" strokeWidth={1.75} />
+                <Delete className="w-4 h-4" />
               </button>
               <button
                 type="button"
                 onClick={() => handleKeyPress("0")}
-                className="h-10 bg-[#1E222B] hover:bg-[#252A35] active:translate-y-[1px] text-[#E5E9F0] text-lg font-bold font-mono rounded-lg border border-[#2D3340] transition-all duration-75 cursor-pointer tabular-nums"
+                className="h-10 bg-[#1A1F2B] hover:bg-[#222838] active:scale-[0.97] text-[#E6EAF2] text-base font-bold font-mono rounded-lg border border-[#252B3B] cursor-pointer tabular-nums"
               >
                 0
               </button>
@@ -134,14 +155,14 @@ export function ModalAnularAdmin({
                 type="button"
                 onClick={handleAnular}
                 disabled={pinAdmin.length !== 4 || isSubmitting}
-                className="h-10 bg-[#FB7185] hover:bg-[#F43F5E] disabled:opacity-40 text-[#0B0F14] font-bold text-xs uppercase tracking-wider rounded-lg transition-all duration-75 cursor-pointer flex items-center justify-center px-2"
+                className="h-10 bg-rose-500 hover:bg-rose-400 disabled:opacity-35 text-[#0E1117] font-bold text-xs uppercase tracking-wider rounded-lg cursor-pointer flex items-center justify-center"
               >
-                {isSubmitting ? "..." : "Confirmar Anulación"}
+                {isSubmitting ? "..." : "Anular"}
               </button>
             </div>
 
             {errorMessage && (
-              <p className="text-xs font-medium text-[#FB7185] text-center mt-2">
+              <p className="text-xs font-medium text-rose-400 text-center mt-2.5">
                 {errorMessage}
               </p>
             )}

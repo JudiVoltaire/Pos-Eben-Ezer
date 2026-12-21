@@ -13,8 +13,8 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "POS Eben Ezer — Sistema de Caja Flash & Tesorería Cero Papel",
-  description: "Punto de Venta de Alta Velocidad y Tesorería Digital para Gastronomía en Bolivia",
+  title: "POS Eben Ezer — Punto de Venta Ágil",
+  description: "Punto de Venta de Alta Velocidad y Tesorería Digital Cero Papel",
 };
 
 export default function RootLayout({
@@ -27,7 +27,7 @@ export default function RootLayout({
       lang="es"
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased dark`}
     >
-      <body className="min-h-full flex flex-col bg-[#14171D] text-[#E5E9F0] overflow-hidden">
+      <body className="h-full flex flex-col bg-[#0E1117] text-[#E6EAF2] overflow-hidden font-sans">
         {children}
       </body>
     </html>
