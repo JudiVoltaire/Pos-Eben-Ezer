@@ -97,7 +97,7 @@ export function ModalReinicioSistema({
             <div className="p-3 rounded-lg bg-emerald-50 border border-emerald-200 text-[11px] text-emerald-900">
               <span className="font-bold">Se conserva intacto:</span> todo el menú de{" "}
               <strong>Cafetería</strong> y <strong>Almuerzos</strong> con sus precios actuales, los
-              extras, usuarios y el QR oficial de cobro.
+              extras, usuarios, el QR oficial y el histórico cerrado de diciembre.
             </div>
 
             <div className="space-y-1.5">

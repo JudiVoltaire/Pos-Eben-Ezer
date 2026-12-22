@@ -244,9 +244,9 @@ export async function reiniciarSistemaPrueba(password: string) {
 
     await client.batch(
       [
-        { sql: `DELETE FROM movimientos_caja`, args: [] },
-        { sql: `DELETE FROM ventas`, args: [] },
-        { sql: `DELETE FROM turnos_caja`, args: [] },
+        { sql: `DELETE FROM movimientos_caja WHERE id NOT LIKE 'hist-%'`, args: [] },
+        { sql: `DELETE FROM ventas WHERE id NOT LIKE 'hist-%'`, args: [] },
+        { sql: `DELETE FROM turnos_caja WHERE id NOT LIKE 'hist-%'`, args: [] },
         {
           sql: `INSERT INTO turnos_caja (id, cajera_id, fondo_inicial_efectivo, saldo_efectivo_esperado, saldo_qr_acumulado, estado)
                 VALUES (?, ?, 0, 0, 0, 'ABIERTO')`,
@@ -266,6 +266,104 @@ export async function reiniciarSistemaPrueba(password: string) {
     return {
       success: false,
       error: err instanceof Error ? err.message : "No se pudo reiniciar el sistema.",
+    };
+  }
+}
+
+export interface ResumenTurnoHistorico {
+  turnoId: string;
+  fecha: string;
+  ventasEf: number;
+  ventasQr: number;
+  totalVentas: number;
+  totalIngresosExtra: number;
+  totalMercado: number;
+  totalPersonal: number;
+  totalServicios: number;
+  totalRetiroDuena: number;
+  totalEgresos: number;
+  neto: number;
+}
+
+// 5. Obtener histórico de turnos cerrados (incluye Diciembre 2026)
+export async function getHistoricoTurnos(): Promise<{
+  success: boolean;
+  turnos?: ResumenTurnoHistorico[];
+  error?: string;
+}> {
+  try {
+    await ensureDatabaseReady();
+
+    const [cerrados, allVentas, allMovs] = await Promise.all([
+      db
+        .select()
+        .from(turnosCaja)
+        .where(eq(turnosCaja.estado, "CERRADO"))
+        .orderBy(desc(turnosCaja.fechaApertura)),
+      db.select().from(ventas),
+      db.select().from(movimientosCaja),
+    ]);
+
+    const ventasPorTurno = new Map<string, { ef: number; qr: number }>();
+    for (const v of allVentas) {
+      const cur = ventasPorTurno.get(v.turnoId) || { ef: 0, qr: 0 };
+      cur.ef += v.montoEfectivo;
+      cur.qr += v.montoQr;
+      ventasPorTurno.set(v.turnoId, cur);
+    }
+
+    const movsPorTurno = new Map<
+      string,
+      { ing: number; mercado: number; personal: number; servicios: number; retiro: number }
+    >();
+    for (const m of allMovs) {
+      const cur = movsPorTurno.get(m.turnoId) || {
+        ing: 0,
+        mercado: 0,
+        personal: 0,
+        servicios: 0,
+        retiro: 0,
+      };
+      if (m.tipo.startsWith("INGRESO_")) cur.ing += m.monto;
+      else if (m.tipo === "GASTO_INSUMOS") cur.mercado += m.monto;
+      else if (m.tipo === "PAGO_PERSONAL") cur.personal += m.monto;
+      else if (m.tipo === "GASTO_SERVICIOS") cur.servicios += m.monto;
+      else if (m.tipo === "RETIRO_BOVEDA") cur.retiro += m.monto;
+      movsPorTurno.set(m.turnoId, cur);
+    }
+
+    const resumen: ResumenTurnoHistorico[] = cerrados.map((t) => {
+      const v = ventasPorTurno.get(t.id) || { ef: 0, qr: 0 };
+      const m = movsPorTurno.get(t.id) || {
+        ing: 0,
+        mercado: 0,
+        personal: 0,
+        servicios: 0,
+        retiro: 0,
+      };
+      const totalVentas = +(v.ef + v.qr).toFixed(2);
+      const totalEgresos = +(m.mercado + m.personal + m.servicios + m.retiro).toFixed(2);
+      return {
+        turnoId: t.id,
+        fecha: (t.fechaApertura || "").slice(0, 10),
+        ventasEf: +v.ef.toFixed(2),
+        ventasQr: +v.qr.toFixed(2),
+        totalVentas,
+        totalIngresosExtra: +m.ing.toFixed(2),
+        totalMercado: +m.mercado.toFixed(2),
+        totalPersonal: +m.personal.toFixed(2),
+        totalServicios: +m.servicios.toFixed(2),
+        totalRetiroDuena: +m.retiro.toFixed(2),
+        totalEgresos,
+        neto: +(totalVentas + m.ing - totalEgresos).toFixed(2),
+      };
+    });
+
+    return { success: true, turnos: resumen };
+  } catch (err: unknown) {
+    return {
+      success: false,
+      error: err instanceof Error ? err.message : "Error al cargar el histórico.",
     };
   }
 }

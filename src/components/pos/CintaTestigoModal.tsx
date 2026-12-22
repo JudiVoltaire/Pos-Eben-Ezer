@@ -1,8 +1,21 @@
 "use client";
 
 import React, { useState, useMemo } from "react";
-import { X, Receipt, Download, Search, ArrowUpRight, ArrowDownLeft, RotateCcw } from "lucide-react";
+import {
+  X,
+  Receipt,
+  Download,
+  Search,
+  ArrowUpRight,
+  ArrowDownLeft,
+  RotateCcw,
+  CalendarDays,
+  ChevronLeft,
+  Loader2,
+} from "lucide-react";
 import { EventoCinta, SnapshotTicket } from "./types";
+import { getHistoricoTurnos, ResumenTurnoHistorico } from "@/actions/turno-actions";
+import { getCintaTestigoTurno } from "@/actions/movimiento-actions";
 
 interface CintaTestigoModalProps {
   isOpen: boolean;
@@ -17,14 +30,67 @@ export function CintaTestigoModal({
   eventos,
   onSolicitarAnulacion,
 }: CintaTestigoModalProps) {
+  const [vista, setVista] = useState<"ACTUAL" | "HISTORICO">("ACTUAL");
+  const [historico, setHistorico] = useState<ResumenTurnoHistorico[]>([]);
+  const [loadingHist, setLoadingHist] = useState(false);
+  const [diaHistActivo, setDiaHistActivo] = useState<{ fecha: string; eventos: EventoCinta[] } | null>(null);
   const [filtro, setFiltro] = useState<
     "TODO" | "INGRESOS" | "MERCADO" | "PERSONAL" | "SERVICIOS" | "RETIRO" | "EFECTIVO" | "QR"
   >("TODO");
   const [busqueda, setBusqueda] = useState("");
 
+  const eventosFuente = diaHistActivo ? diaHistActivo.eventos : eventos;
+
+  const abrirVistaHistorico = async () => {
+    setVista("HISTORICO");
+    setDiaHistActivo(null);
+    if (historico.length === 0) {
+      setLoadingHist(true);
+      const res = await getHistoricoTurnos();
+      if (res.success && res.turnos) {
+        setHistorico(res.turnos);
+      }
+      setLoadingHist(false);
+    }
+  };
+
+  const abrirDiaHistorico = async (turnoId: string, fecha: string) => {
+    setLoadingHist(true);
+    const res = await getCintaTestigoTurno(turnoId);
+    if (res.success && res.eventos) {
+      setDiaHistActivo({ fecha, eventos: res.eventos });
+    }
+    setLoadingHist(false);
+  };
+
+  const totalesHistorico = useMemo(() => {
+    return historico.reduce(
+      (acc, t) => ({
+        ventasEf: acc.ventasEf + t.ventasEf,
+        ventasQr: acc.ventasQr + t.ventasQr,
+        totalVentas: acc.totalVentas + t.totalVentas,
+        mercado: acc.mercado + t.totalMercado,
+        personal: acc.personal + t.totalPersonal,
+        servicios: acc.servicios + t.totalServicios,
+        retiro: acc.retiro + t.totalRetiroDuena,
+        egresos: acc.egresos + t.totalEgresos,
+      }),
+      {
+        ventasEf: 0,
+        ventasQr: 0,
+        totalVentas: 0,
+        mercado: 0,
+        personal: 0,
+        servicios: 0,
+        retiro: 0,
+        egresos: 0,
+      }
+    );
+  }, [historico]);
+
   const eventosFiltrados = useMemo(() => {
     const q = busqueda.trim().toLowerCase();
-    return eventos.filter((ev) => {
+    return eventosFuente.filter((ev) => {
       if (filtro === "EFECTIVO") {
         const match =
           (ev.tipoEvento === "VENTA" && (ev.data.metodoPago === "EFECTIVO" || ev.data.montoEfectivo > 0)) ||
@@ -59,7 +125,7 @@ export function CintaTestigoModal({
         (ev.data.receptorNombre || "").toLowerCase().includes(q)
       );
     });
-  }, [eventos, filtro, busqueda]);
+  }, [eventosFuente, filtro, busqueda]);
 
   const resumen = useMemo(() => {
     let ventasTotal = 0;
@@ -71,7 +137,7 @@ export function CintaTestigoModal({
     let serviciosTotal = 0;
     let retiroTotal = 0;
 
-    for (const ev of eventos) {
+    for (const ev of eventosFuente) {
       if (ev.tipoEvento === "VENTA") {
         ventasTotal += ev.data.totalFinal || 0;
         ventasCount += 1;
@@ -107,14 +173,14 @@ export function CintaTestigoModal({
       egresosNegocio,
       saldoInsumos,
     };
-  }, [eventos]);
+  }, [eventosFuente]);
 
   if (!isOpen) return null;
 
   const handleExportarCSV = () => {
     const escapeCsv = (val: unknown) => `"${String(val ?? "").replace(/"/g, '""')}"`;
     const headers = "Tipo,Referencia,FechaHora,TotalBs,MetodoOBolsillo,Detalle\n";
-    const rows = eventos.map((ev) => {
+    const rows = eventosFuente.map((ev) => {
       if (ev.tipoEvento === "VENTA") {
         const v = ev.data;
         let snap: SnapshotTicket | null = null;
@@ -164,21 +230,46 @@ export function CintaTestigoModal({
       className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-3 select-none animate-pos-backdrop"
     >
       <div className="bg-white border border-slate-300 rounded-xl w-full max-w-2xl shadow-2xl overflow-hidden flex flex-col max-h-[92vh] animate-pos-modal">
-        <div className="h-12 px-4 bg-[#162032] text-white flex items-center justify-between shrink-0">
-          <div className="flex items-center gap-2">
-            <Receipt className="w-4 h-4 text-amber-400" strokeWidth={2} />
-            <h3 className="text-xs font-bold uppercase tracking-wider">
-              Cinta Testigo e Historial del Turno
-            </h3>
+        <div className="h-12 px-4 bg-[#162032] text-white flex items-center justify-between gap-2 shrink-0">
+          <div className="flex items-center gap-2 min-w-0">
+            <Receipt className="w-4 h-4 text-amber-400 shrink-0" strokeWidth={2} />
+            <div className="flex items-center bg-slate-900/70 p-0.5 rounded-md border border-slate-700">
+              <button
+                type="button"
+                onClick={() => {
+                  setVista("ACTUAL");
+                  setDiaHistActivo(null);
+                }}
+                className={`h-7 px-2.5 rounded text-[11px] font-bold cursor-pointer transition-colors ${
+                  vista === "ACTUAL"
+                    ? "bg-amber-500 text-slate-950"
+                    : "text-slate-300 hover:text-white"
+                }`}
+              >
+                Turno Actual
+              </button>
+              <button
+                type="button"
+                onClick={() => void abrirVistaHistorico()}
+                className={`h-7 px-2.5 rounded text-[11px] font-bold flex items-center gap-1 cursor-pointer transition-colors ${
+                  vista === "HISTORICO"
+                    ? "bg-sky-600 text-white"
+                    : "text-slate-300 hover:text-white"
+                }`}
+              >
+                <CalendarDays className="w-3 h-3" />
+                <span>Histórico</span>
+              </button>
+            </div>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 shrink-0">
             <button
               type="button"
               onClick={handleExportarCSV}
               className="h-8 px-2.5 rounded-md bg-slate-800 border border-slate-700 hover:bg-slate-700 text-white font-semibold text-xs flex items-center gap-1.5 cursor-pointer"
             >
               <Download className="w-3.5 h-3.5 text-emerald-400" />
-              <span className="hidden sm:inline">Exportar CSV</span>
+              <span className="hidden sm:inline">CSV</span>
             </button>
             <button
               type="button"
@@ -189,6 +280,100 @@ export function CintaTestigoModal({
             </button>
           </div>
         </div>
+
+        {vista === "HISTORICO" && !diaHistActivo ? (
+          <>
+            <div className="px-4 py-2.5 bg-slate-100 border-b border-slate-200 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-[11px] font-mono tabular-nums text-slate-700 shrink-0">
+              <span>
+                Días: <strong>{historico.length}</strong>
+              </span>
+              <span>
+                Ventas:{" "}
+                <strong className="text-emerald-700">
+                  Bs. {totalesHistorico.totalVentas.toFixed(2)}
+                </strong>{" "}
+                <span className="text-slate-500">
+                  (EF {totalesHistorico.ventasEf.toFixed(0)} · QR {totalesHistorico.ventasQr.toFixed(0)})
+                </span>
+              </span>
+              <span>
+                Mercado:{" "}
+                <strong className="text-amber-800">
+                  −Bs. {totalesHistorico.mercado.toFixed(2)}
+                </strong>
+              </span>
+              <span>
+                Pers./Serv.:{" "}
+                <strong className="text-rose-700">
+                  −Bs. {(totalesHistorico.personal + totalesHistorico.servicios).toFixed(2)}
+                </strong>
+              </span>
+              <span>
+                Mirna:{" "}
+                <strong className="text-violet-700">
+                  −Bs. {totalesHistorico.retiro.toFixed(2)}
+                </strong>
+              </span>
+            </div>
+
+            <div className="p-3.5 overflow-y-auto space-y-2 flex-1 bg-slate-200/70">
+              {loadingHist ? (
+                <div className="py-16 flex flex-col items-center justify-center text-slate-500 gap-2">
+                  <Loader2 className="w-6 h-6 animate-spin text-sky-600" />
+                  <span className="text-xs font-medium">Cargando histórico desde Turso...</span>
+                </div>
+              ) : historico.length === 0 ? (
+                <div className="py-16 text-center text-xs text-slate-500">
+                  No hay turnos cerrados todavía.
+                </div>
+              ) : (
+                historico.map((t) => (
+                  <button
+                    key={t.turnoId}
+                    type="button"
+                    onClick={() => void abrirDiaHistorico(t.turnoId, t.fecha)}
+                    className="w-full text-left bg-white hover:bg-sky-50/70 border border-slate-300 hover:border-sky-500 rounded-lg px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 transition-colors cursor-pointer shadow-2xs"
+                  >
+                    <div>
+                      <div className="font-bold text-xs text-slate-900 font-mono">{t.fecha}</div>
+                      <div className="text-[11px] font-mono text-slate-500 tabular-nums mt-0.5">
+                        EF Bs. {t.ventasEf.toFixed(0)} · QR Bs. {t.ventasQr.toFixed(0)} · Merc. Bs.{" "}
+                        {t.totalMercado.toFixed(0)}
+                        {t.totalPersonal > 0 ? ` · Pers. ${t.totalPersonal.toFixed(0)}` : ""}
+                        {t.totalServicios > 0 ? ` · Serv. ${t.totalServicios.toFixed(0)}` : ""}
+                        {t.totalRetiroDuena > 0 ? ` · Mirna ${t.totalRetiroDuena.toFixed(0)}` : ""}
+                      </div>
+                    </div>
+                    <div className="text-right font-mono tabular-nums shrink-0">
+                      <div className="text-xs font-bold text-emerald-700">
+                        +Bs. {t.totalVentas.toFixed(2)}
+                      </div>
+                      <div className="text-[11px] font-bold text-rose-700">
+                        −Bs. {t.totalEgresos.toFixed(2)}
+                      </div>
+                    </div>
+                  </button>
+                ))
+              )}
+            </div>
+          </>
+        ) : (
+        <>
+        {diaHistActivo && (
+          <div className="px-4 py-2 bg-sky-50 border-b border-sky-200 flex items-center justify-between text-xs shrink-0">
+            <button
+              type="button"
+              onClick={() => setDiaHistActivo(null)}
+              className="font-bold text-sky-800 hover:text-sky-600 flex items-center gap-1 cursor-pointer"
+            >
+              <ChevronLeft className="w-4 h-4" />
+              <span>Volver al Histórico</span>
+            </button>
+            <span className="font-mono font-bold text-slate-700">
+              Día cerrado: {diaHistActivo.fecha}
+            </span>
+          </div>
+        )}
 
         <div className="px-4 py-2.5 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 shrink-0">
           <div className="flex flex-wrap items-center gap-1">
@@ -315,7 +500,7 @@ export function CintaTestigoModal({
                         >
                           {v.metodoPago}
                         </span>
-                        {onSolicitarAnulacion && (
+                        {onSolicitarAnulacion && !diaHistActivo && (
                           <button
                             type="button"
                             onClick={() =>
@@ -463,6 +648,8 @@ export function CintaTestigoModal({
             })
           )}
         </div>
+        </>
+        )}
       </div>
     </div>
   );

@@ -1,4 +1,5 @@
 import { client } from "./index";
+import { PRECIOS_REALES_DIC, buildHistoricoDiciembreStatements } from "./historico-diciembre";
 
 export interface CategoriaSeed {
   id: string;
@@ -23,7 +24,7 @@ export interface ToppingSeed {
   precio: number;
 }
 
-export const CATALOGO_VERSION = "ebenezer_menu_v4_equipo_y_caja";
+export const CATALOGO_VERSION = "ebenezer_menu_v5_precios_reales_y_historico";
 
 // PIN de 4 dígitos de todos los usuarios (fijo, sin edición desde la app por ahora)
 export const PIN_GENERAL = "2410";
@@ -144,6 +145,12 @@ export const EBEN_EZER_PRODUCTOS: ProductoSeed[] = [
   { id: "prod-eb-64", categoriaId: "cat-eb-segundos", codigoCorto: "#64", nombre: "Pollo a la Plancha", precioBase: 0, esFavoritoFlash: true },
   { id: "prod-eb-65", categoriaId: "cat-eb-segundos", codigoCorto: "#65", nombre: "Bife a la Criolla", precioBase: 0, esFavoritoFlash: false },
   { id: "prod-eb-66", categoriaId: "cat-eb-segundos", codigoCorto: "#66", nombre: "Almuerzo Completo (Sopa + Segundo)", precioBase: 0, esFavoritoFlash: false },
+
+  // 9. ÍTEMS REALES ADICIONALES DETECTADOS EN EL CUADERNO DE VENTAS (DIC 2026)
+  { id: "prod-eb-67", categoriaId: "cat-eb-dulces", codigoCorto: "#67", nombre: "Brazo Gitano", precioBase: 12, esFavoritoFlash: true },
+  { id: "prod-eb-68", categoriaId: "cat-eb-dulces", codigoCorto: "#68", nombre: "Galletas", precioBase: 10, esFavoritoFlash: false },
+  { id: "prod-eb-69", categoriaId: "cat-eb-frias", codigoCorto: "#69", nombre: "Botella de Agua", precioBase: 10, esFavoritoFlash: false },
+  { id: "prod-eb-70", categoriaId: "cat-eb-frias", codigoCorto: "#70", nombre: "Té Frío / Jamaica Fría", precioBase: 10, esFavoritoFlash: true },
 ];
 
 export const EBEN_EZER_TOPPINGS: ToppingSeed[] = [
@@ -255,8 +262,8 @@ async function runBootstrap(): Promise<void> {
     return;
   }
 
-  // 3. Sincronización idempotente del equipo real y menú Eben Ezer preservando precios ya editados en Turso
-  const statements: { sql: string; args: (string | number)[] }[] = [
+  // 3. Sincronización idempotente del equipo real, precios reales Dic 2026 y menú Eben Ezer
+  const statements: { sql: string; args: (string | number | null)[] }[] = [
     {
       sql: `INSERT INTO usuarios (id, nombre, rol, pin_4_digitos, activo) VALUES (?, ?, ?, ?, 1)
             ON CONFLICT(id) DO UPDATE SET nombre = excluded.nombre, rol = excluded.rol, pin_4_digitos = excluded.pin_4_digitos, activo = 1`,
@@ -310,17 +317,19 @@ async function runBootstrap(): Promise<void> {
   });
 
   for (const prod of EBEN_EZER_PRODUCTOS) {
+    const precioFinal =
+      PRECIOS_REALES_DIC[prod.id] ?? PRECIOS_PROVISIONALES[prod.id] ?? prod.precioBase;
     statements.push({
       sql: `INSERT INTO productos (id, categoria_id, codigo_corto, nombre, precio_base, es_favorito_flash, activo)
             VALUES (?, ?, ?, ?, ?, ?, 1)
             ON CONFLICT(id) DO UPDATE SET
-              precio_base = CASE WHEN productos.precio_base <= 0 THEN excluded.precio_base ELSE productos.precio_base END`,
+              precio_base = CASE WHEN excluded.precio_base > 0 THEN excluded.precio_base ELSE productos.precio_base END`,
       args: [
         prod.id,
         prod.categoriaId,
         prod.codigoCorto,
         prod.nombre,
-        PRECIOS_PROVISIONALES[prod.id] ?? prod.precioBase,
+        precioFinal,
         prod.esFavoritoFlash ? 1 : 0,
       ],
     });
@@ -334,6 +343,11 @@ async function runBootstrap(): Promise<void> {
               precio = CASE WHEN toppings_fijos.precio <= 0 THEN excluded.precio ELSE toppings_fijos.precio END`,
       args: [top.id, top.nombre, PRECIOS_PROVISIONALES[top.id] ?? top.precio],
     });
+  }
+
+  // Cargar histórico cerrado de diciembre 2026 (01/Dic - 21/Dic) sin alterar el turno abierto actual
+  for (const histStmt of buildHistoricoDiciembreStatements()) {
+    statements.push(histStmt);
   }
 
   statements.push({
