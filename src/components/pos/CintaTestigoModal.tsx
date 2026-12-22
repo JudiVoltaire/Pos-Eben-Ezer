@@ -12,10 +12,18 @@ import {
   CalendarDays,
   ChevronLeft,
   Loader2,
+  Users,
+  Share2,
 } from "lucide-react";
 import { EventoCinta, SnapshotTicket } from "./types";
-import { getHistoricoTurnos, ResumenTurnoHistorico } from "@/actions/turno-actions";
+import {
+  getHistoricoTurnos,
+  getResumenPorPersona,
+  ResumenTurnoHistorico,
+  ResumenPersonaItem,
+} from "@/actions/turno-actions";
 import { getCintaTestigoTurno } from "@/actions/movimiento-actions";
+import { formatearResumenWhatsApp } from "@/utils/whatsapp-summary";
 
 interface CintaTestigoModalProps {
   isOpen: boolean;
@@ -30,8 +38,11 @@ export function CintaTestigoModal({
   eventos,
   onSolicitarAnulacion,
 }: CintaTestigoModalProps) {
-  const [vista, setVista] = useState<"ACTUAL" | "HISTORICO">("ACTUAL");
+  const [vista, setVista] = useState<"ACTUAL" | "HISTORICO" | "PERSONAS">("ACTUAL");
   const [historico, setHistorico] = useState<ResumenTurnoHistorico[]>([]);
+  const [personas, setPersonas] = useState<ResumenPersonaItem[]>([]);
+  const [personaExpandida, setPersonaExpandida] = useState<string | null>(null);
+  const [copiadoWa, setCopiadoWa] = useState(false);
   const [loadingHist, setLoadingHist] = useState(false);
   const [diaHistActivo, setDiaHistActivo] = useState<{ fecha: string; eventos: EventoCinta[] } | null>(null);
   const [filtro, setFiltro] = useState<
@@ -49,6 +60,19 @@ export function CintaTestigoModal({
       const res = await getHistoricoTurnos();
       if (res.success && res.turnos) {
         setHistorico(res.turnos);
+      }
+      setLoadingHist(false);
+    }
+  };
+
+  const abrirVistaPersonas = async () => {
+    setVista("PERSONAS");
+    setDiaHistActivo(null);
+    if (personas.length === 0) {
+      setLoadingHist(true);
+      const res = await getResumenPorPersona();
+      if (res.success && res.personas) {
+        setPersonas(res.personas);
       }
       setLoadingHist(false);
     }
@@ -177,6 +201,35 @@ export function CintaTestigoModal({
 
   if (!isOpen) return null;
 
+  const handleCopiarWhatsApp = () => {
+    let ventasEf = 0;
+    let ventasQr = 0;
+    for (const ev of eventosFuente) {
+      if (ev.tipoEvento === "VENTA") {
+        ventasEf += ev.data.montoEfectivo || 0;
+        ventasQr += ev.data.montoQr || 0;
+      }
+    }
+    const txt = formatearResumenWhatsApp({
+      titulo: diaHistActivo ? `Resumen Histórico` : "Resumen del Turno",
+      fecha: diaHistActivo ? diaHistActivo.fecha : new Date().toLocaleDateString("es-BO"),
+      ventasEf,
+      ventasQr,
+      totalVentas: resumen.ventasTotal,
+      ingresosExtra: resumen.ingresosExtra,
+      aportesInsumos: resumen.aportesInsumos,
+      mercado: resumen.mercadoTotal,
+      personal: resumen.personalTotal,
+      servicios: resumen.serviciosTotal,
+      retiroDuena: resumen.retiroTotal,
+      saldoFondoInsumos: resumen.saldoInsumos,
+    });
+    void navigator.clipboard.writeText(txt).then(() => {
+      setCopiadoWa(true);
+      setTimeout(() => setCopiadoWa(false), 2000);
+    });
+  };
+
   const handleExportarCSV = () => {
     const escapeCsv = (val: unknown) => `"${String(val ?? "").replace(/"/g, '""')}"`;
     const headers = "Tipo,Referencia,FechaHora,TotalBs,MetodoOBolsillo,Detalle\n";
@@ -260,9 +313,32 @@ export function CintaTestigoModal({
                 <CalendarDays className="w-3 h-3" />
                 <span>Histórico</span>
               </button>
+              <button
+                type="button"
+                onClick={() => void abrirVistaPersonas()}
+                className={`h-7 px-2.5 rounded text-[11px] font-bold flex items-center gap-1 cursor-pointer transition-colors ${
+                  vista === "PERSONAS"
+                    ? "bg-violet-600 text-white"
+                    : "text-slate-300 hover:text-white"
+                }`}
+              >
+                <Users className="w-3 h-3" />
+                <span className="hidden sm:inline">Por Persona</span>
+              </button>
             </div>
           </div>
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex items-center gap-1.5 shrink-0">
+            {vista !== "PERSONAS" && !(vista === "HISTORICO" && !diaHistActivo) && (
+              <button
+                type="button"
+                onClick={handleCopiarWhatsApp}
+                title="Copiar resumen para WhatsApp"
+                className="h-8 px-2.5 rounded-md bg-emerald-700 border border-emerald-500 hover:bg-emerald-600 text-white font-semibold text-xs flex items-center gap-1 cursor-pointer"
+              >
+                <Share2 className="w-3.5 h-3.5" />
+                <span className="hidden sm:inline">{copiadoWa ? "¡Copiado!" : "WhatsApp"}</span>
+              </button>
+            )}
             <button
               type="button"
               onClick={handleExportarCSV}
@@ -281,7 +357,68 @@ export function CintaTestigoModal({
           </div>
         </div>
 
-        {vista === "HISTORICO" && !diaHistActivo ? (
+        {vista === "PERSONAS" ? (
+          <div className="p-3.5 overflow-y-auto space-y-2 flex-1 bg-slate-200/70">
+            <div className="text-[11px] text-slate-600 bg-white border border-slate-300 rounded-lg px-3 py-2">
+              <strong className="text-slate-900">Nota:</strong> Incluye pagos, adelantos, almuerzos y retiros anotados con nombre en el cuaderno y el sistema (no asume que todo sea sueldo).
+            </div>
+            {loadingHist ? (
+              <div className="py-16 flex flex-col items-center justify-center text-slate-500 gap-2">
+                <Loader2 className="w-6 h-6 animate-spin text-violet-600" />
+                <span className="text-xs font-medium">Agrupando registros por persona...</span>
+              </div>
+            ) : personas.length === 0 ? (
+              <div className="py-16 text-center text-xs text-slate-500">
+                No hay movimientos asignados a personas.
+              </div>
+            ) : (
+              personas.map((p) => {
+                const abierta = personaExpandida === p.persona;
+                return (
+                  <div
+                    key={p.persona}
+                    className="bg-white border border-slate-300 rounded-lg overflow-hidden shadow-2xs"
+                  >
+                    <button
+                      type="button"
+                      onClick={() => setPersonaExpandida(abierta ? null : p.persona)}
+                      className="w-full px-3.5 py-2.5 flex items-center justify-between gap-2 hover:bg-slate-50 cursor-pointer text-left"
+                    >
+                      <div>
+                        <div className="font-bold text-xs text-slate-900">{p.persona}</div>
+                        <div className="text-[11px] font-mono text-slate-500 tabular-nums mt-0.5">
+                          {p.cantidad} {p.cantidad === 1 ? "registro" : "registros"} · EF Bs.{" "}
+                          {p.efectivo.toFixed(0)} · QR Bs. {p.qr.toFixed(0)}
+                        </div>
+                      </div>
+                      <div className="text-sm font-bold font-mono tabular-nums text-rose-700 shrink-0">
+                        Bs. {p.total.toFixed(2)}
+                      </div>
+                    </button>
+                    {abierta && (
+                      <div className="px-3.5 pb-2.5 pt-1 border-t border-slate-200 bg-slate-50 space-y-1">
+                        {p.detalles.map((d, i) => (
+                          <div
+                            key={i}
+                            className="flex items-center justify-between text-[11px] font-mono text-slate-700 gap-2"
+                          >
+                            <span className="truncate">
+                              <span className="text-slate-400 mr-1.5">{d.fecha}</span>
+                              {d.motivo} ({d.bolsillo})
+                            </span>
+                            <span className="font-bold shrink-0 tabular-nums">
+                              Bs. {d.monto.toFixed(2)}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                );
+              })
+            )}
+          </div>
+        ) : vista === "HISTORICO" && !diaHistActivo ? (
           <>
             <div className="px-4 py-2.5 bg-slate-100 border-b border-slate-200 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-[11px] font-mono tabular-nums text-slate-700 shrink-0">
               <span>

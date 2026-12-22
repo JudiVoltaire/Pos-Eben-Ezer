@@ -41,6 +41,7 @@ async function PosContainer() {
         usuarios: data.usuarios || [],
         pendientesRendir: data.pendientesRendir || [],
         ultimasVentas: data.ultimasVentas || [],
+        fiadosPendientesCount: data.fiadosPendientesCount || 0,
       }}
     />
   );

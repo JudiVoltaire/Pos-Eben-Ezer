@@ -1,8 +1,9 @@
 "use client";
 
 import React, { useState } from "react";
-import { X, Lock, Check, ShieldCheck, Printer } from "lucide-react";
+import { X, Lock, Check, ShieldCheck, Printer, Share2 } from "lucide-react";
 import { MovimientoCaja } from "./types";
+import { formatearResumenWhatsApp } from "@/utils/whatsapp-summary";
 
 export interface ReporteZ {
   turnoId: string;
@@ -50,6 +51,7 @@ export function CierreCajaModal({
   const [reporteZ, setReporteZ] = useState<ReporteZ | null>(null);
   const [isClosing, setIsClosing] = useState(false);
   const [isOpening, setIsOpening] = useState(false);
+  const [copiadoWa, setCopiadoWa] = useState(false);
   const [nuevoFondoStr, setNuevoFondoStr] = useState("200");
   const [nuevoFondoQrStr, setNuevoFondoQrStr] = useState("0");
 
@@ -103,14 +105,50 @@ export function CierreCajaModal({
           </div>
           <div className="flex items-center gap-1.5">
             {reporteZ && (
-              <button
-                type="button"
-                onClick={() => window.print()}
-                className="h-7 px-2.5 rounded-md bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[11px] font-semibold text-white flex items-center gap-1 cursor-pointer"
-              >
-                <Printer className="w-3.5 h-3.5" />
-                <span>Imprimir</span>
-              </button>
+              <>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const txt = formatearResumenWhatsApp({
+                      titulo: "Cierre Z",
+                      fecha: new Date(reporteZ.fechaCierre).toLocaleDateString("es-BO"),
+                      fondoInicial: reporteZ.fondoInicialEfectivo,
+                      ventasEf: reporteZ.totalVentasEfectivo ?? 0,
+                      ventasQr: reporteZ.totalVentasQr ?? 0,
+                      totalVentas: reporteZ.totalRecaudadoGeneral,
+                      ingresosExtra:
+                        (reporteZ.totalIngresosInsumos || 0) +
+                        (reporteZ.totalIngresosCambio || 0) +
+                        (reporteZ.totalIngresosOtros || 0),
+                      aportesInsumos: reporteZ.totalIngresosInsumos || 0,
+                      mercado: reporteZ.totalMercado || 0,
+                      personal: reporteZ.totalPersonal || 0,
+                      servicios: reporteZ.totalServicios || 0,
+                      retiroDuena: reporteZ.totalRetiroDuena || 0,
+                      saldoFondoInsumos: reporteZ.saldoFondoInsumos || 0,
+                      saldoEfectivoEsperado: reporteZ.saldoEfectivoEsperado,
+                      efectivoContado: reporteZ.efectivoContadoCiego,
+                      diferencia: reporteZ.diferenciaEfectivo,
+                    });
+                    void navigator.clipboard.writeText(txt).then(() => {
+                      setCopiadoWa(true);
+                      setTimeout(() => setCopiadoWa(false), 2000);
+                    });
+                  }}
+                  className="h-7 px-2.5 rounded-md bg-emerald-700 hover:bg-emerald-600 border border-emerald-500 text-[11px] font-semibold text-white flex items-center gap-1 cursor-pointer"
+                >
+                  <Share2 className="w-3.5 h-3.5" />
+                  <span>{copiadoWa ? "¡Copiado!" : "WhatsApp"}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => window.print()}
+                  className="h-7 px-2.5 rounded-md bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[11px] font-semibold text-white flex items-center gap-1 cursor-pointer"
+                >
+                  <Printer className="w-3.5 h-3.5" />
+                  <span className="hidden sm:inline">Imprimir</span>
+                </button>
+              </>
             )}
             <button
               type="button"

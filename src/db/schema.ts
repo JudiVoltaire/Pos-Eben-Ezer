@@ -96,3 +96,17 @@ export const movimientosCaja = sqliteTable("movimientos_caja", {
   comprobanteFotoUrl: text("comprobante_foto_base64_o_url"),
   estadoRendicion: text("estado_rendicion", { enum: ["PENDIENTE_COMPROBANTE", "RESPALDADO", "NO_APLICA"] }).notNull().default("NO_APLICA"),
 });
+
+// 8. Fiados / Cuentas por Cobrar (no afectan el cajón hasta que se pagan)
+export const fiados = sqliteTable("fiados", {
+  id: text("id").primaryKey().$defaultFn(() => crypto.randomUUID()),
+  turnoId: text("turno_id").notNull(),
+  fechaHora: text("fecha_hora").default(sql`CURRENT_TIMESTAMP`),
+  clienteNombre: text("cliente_nombre").notNull(),
+  monto: real("monto").notNull(),
+  detalleJson: text("detalle_json").notNull(),
+  estado: text("estado", { enum: ["PENDIENTE", "PAGADO"] }).notNull().default("PENDIENTE"),
+  fechaPago: text("fecha_pago"),
+  metodoPago: text("metodo_pago", { enum: ["EFECTIVO", "QR"] }),
+  turnoPagoId: text("turno_pago_id"),
+});

@@ -242,11 +242,24 @@ async function runBootstrap(): Promise<void> {
         key TEXT PRIMARY KEY,
         value TEXT NOT NULL
       )`,
+      `CREATE TABLE IF NOT EXISTS fiados (
+        id TEXT PRIMARY KEY,
+        turno_id TEXT NOT NULL,
+        fecha_hora TEXT DEFAULT CURRENT_TIMESTAMP,
+        cliente_nombre TEXT NOT NULL,
+        monto REAL NOT NULL,
+        detalle_json TEXT NOT NULL,
+        estado TEXT NOT NULL DEFAULT 'PENDIENTE',
+        fecha_pago TEXT,
+        metodo_pago TEXT,
+        turno_pago_id TEXT
+      )`,
       `CREATE INDEX IF NOT EXISTS idx_turnos_estado_fecha ON turnos_caja(estado, fecha_apertura DESC)`,
       `CREATE INDEX IF NOT EXISTS idx_ventas_turno_fecha ON ventas(turno_id, fecha_hora DESC)`,
       `CREATE INDEX IF NOT EXISTS idx_mov_turno_rendicion ON movimientos_caja(turno_id, estado_rendicion)`,
       `CREATE INDEX IF NOT EXISTS idx_prod_activo_cat ON productos(activo, categoria_id, codigo_corto)`,
       `CREATE INDEX IF NOT EXISTS idx_cat_orden ON categorias(orden)`,
+      `CREATE INDEX IF NOT EXISTS idx_fiados_estado ON fiados(estado, fecha_hora DESC)`,
     ],
     "write"
   );

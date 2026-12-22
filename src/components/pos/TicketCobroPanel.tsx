@@ -18,6 +18,7 @@ import {
   PauseCircle,
   Store,
   ShoppingBag,
+  HandCoins,
 } from "lucide-react";
 import {
   TicketLine,
@@ -42,6 +43,7 @@ interface TicketCobroPanelProps {
   onRemoveExtraFijo: (lineId: string, extraIndex: number) => void;
   onRemoveExtraLibre: (lineId: string, extraIndex: number) => void;
   onParkTicket: () => void;
+  onDejarFiado: () => Promise<boolean>;
   onLimpiarTicket: () => void;
   onProcesarVenta: (datosPago: {
     metodoPago: "EFECTIVO" | "QR" | "MIXTO";
@@ -78,6 +80,7 @@ export function TicketCobroPanel({
   onRemoveExtraFijo,
   onRemoveExtraLibre,
   onParkTicket,
+  onDejarFiado,
   onLimpiarTicket,
   onProcesarVenta,
   isProcessing,
@@ -246,6 +249,15 @@ export function TicketCobroPanel({
 
         {lines.length > 0 && (
           <div className="flex items-center gap-1">
+            <button
+              type="button"
+              onClick={() => void onDejarFiado()}
+              title="Registrar ticket como fiado / por cobrar"
+              className="text-[11px] text-sky-900 bg-sky-50 hover:bg-sky-100 border border-sky-300 px-2 py-1 rounded transition-colors cursor-pointer flex items-center gap-1 font-semibold"
+            >
+              <HandCoins className="w-3.5 h-3.5 text-sky-700" strokeWidth={2} />
+              <span>Fiado</span>
+            </button>
             <button
               type="button"
               onClick={onParkTicket}

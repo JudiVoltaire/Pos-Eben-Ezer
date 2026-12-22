@@ -44,7 +44,7 @@ const EGRESO_OPCIONES: { tipo: TipoMovimientoCaja; label: string; mot: string }[
   { tipo: "RETIRO_BOVEDA", label: "Retiro Dueña / Pers.", mot: "Retiro Dueña / Personal" },
 ];
 
-const PERSONAL_CONCEPTOS = ["Adelanto", "Saldo", "A cuenta", "Pago"];
+const PERSONAL_CONCEPTOS = ["Adelanto", "Saldo", "A cuenta", "Almuerzo / Comida", "Pago / Otro"];
 const PERSONAL_NOMBRES = ["Keny", "Juan de Dios", "Norma", "Leydi", "Sergio", "Tali"];
 const SERVICIOS_PRESETS = [
   "Luz",

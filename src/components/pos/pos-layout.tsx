@@ -13,6 +13,8 @@ import { ModalAnularAdmin } from "./ModalAnularAdmin";
 import { ModalQrCobro } from "./ModalQrCobro";
 import { ModalGestionCarta } from "./ModalGestionCarta";
 import { ModalReinicioSistema } from "./ModalReinicioSistema";
+import { ModalFiados } from "./ModalFiados";
+import { registrarFiado } from "@/actions/fiado-actions";
 import {
   Categoria,
   EventoCinta,
@@ -52,6 +54,7 @@ interface PosLayoutProps {
     usuarios: Usuario[];
     pendientesRendir: MovimientoCaja[];
     ultimasVentas: VentaRegistro[];
+    fiadosPendientesCount?: number;
   };
 }
 
@@ -146,6 +149,8 @@ export function PosLayout({ initialData }: PosLayoutProps) {
     search: string;
   } | null>(null);
   const [isReinicioOpen, setIsReinicioOpen] = useState(false);
+  const [isFiadosOpen, setIsFiadosOpen] = useState(false);
+  const [fiadosCount, setFiadosCount] = useState<number>(initialData.fiadosPendientesCount || 0);
   const [ticketAAnular, setTicketAAnular] = useState<{
     nroTicket: number;
     ventaId: string;
@@ -160,6 +165,7 @@ export function PosLayout({ initialData }: PosLayoutProps) {
     isCintaTestigoOpen ||
     isCierreCiegoOpen ||
     isReinicioOpen ||
+    isFiadosOpen ||
     qrModalState !== null ||
     cartaModalState !== null ||
     ticketAAnular !== null;
@@ -255,6 +261,7 @@ export function PosLayout({ initialData }: PosLayoutProps) {
       } else if (e.key === "Escape") {
         if (ticketAAnular) setTicketAAnular(null);
         else if (isReinicioOpen) setIsReinicioOpen(false);
+        else if (isFiadosOpen) setIsFiadosOpen(false);
         else if (qrModalState) setQrModalState(null);
         else if (cartaModalState) setCartaModalState(null);
         else if (isSalidaOpen) setIsSalidaOpen(false);
@@ -269,6 +276,7 @@ export function PosLayout({ initialData }: PosLayoutProps) {
   }, [
     ticketAAnular,
     isReinicioOpen,
+    isFiadosOpen,
     qrModalState,
     cartaModalState,
     isSalidaOpen,
@@ -610,6 +618,33 @@ export function PosLayout({ initialData }: PosLayoutProps) {
     return false;
   };
 
+  const handleDejarFiado = async (): Promise<boolean> => {
+    if (ticketLines.length === 0 || !turno || turnoCerrado) return false;
+    const nombre = clienteNombre.trim();
+    if (!nombre) {
+      showError("Escribe primero el nombre del cliente en el campo 'Cliente / Vaso' para dejar el fiado.");
+      return false;
+    }
+    const items = expandLinesToItems(ticketLines);
+    const res = await registrarFiado({
+      turnoId: turno.id,
+      clienteNombre: nombre,
+      items,
+    });
+    if (res.success) {
+      playPosSound("park", soundEnabled);
+      setFiadosCount((c) => c + 1);
+      setTicketLines([]);
+      setSelectedLineId(null);
+      setModalidad("LOCAL");
+      setClienteNombre("");
+      setMultiplier(1);
+      return true;
+    }
+    showError(res.error || "No se pudo registrar el fiado.");
+    return false;
+  };
+
   const handleConfirmarReinicio = async (
     password: string
   ): Promise<{ success: boolean; error?: string }> => {
@@ -644,6 +679,7 @@ export function PosLayout({ initialData }: PosLayoutProps) {
         saldoEfectivo={turno?.saldoEfectivoEsperado || 0}
         saldoQr={turno?.saldoQrAcumulado || 0}
         pendientesCount={pendientes.length}
+        fiadosCount={fiadosCount}
         sinPrecioCount={sinPrecioCount}
         cajeraNombre={cajeraNombre}
         turnoCerrado={turnoCerrado}
@@ -666,6 +702,7 @@ export function PosLayout({ initialData }: PosLayoutProps) {
           })
         }
         onOpenCintaTestigo={handleOpenCintaTestigo}
+        onOpenFiados={() => setIsFiadosOpen(true)}
         onOpenPendientes={() => setIsPendientesOpen(true)}
         onOpenCierreCiego={() => setIsCierreCiegoOpen(true)}
         onOpenReinicio={() => setIsReinicioOpen(true)}
@@ -748,6 +785,7 @@ export function PosLayout({ initialData }: PosLayoutProps) {
           onRemoveExtraFijo={handleRemoveExtraFijo}
           onRemoveExtraLibre={handleRemoveExtraLibre}
           onParkTicket={handleParkCurrentTicket}
+          onDejarFiado={handleDejarFiado}
           onLimpiarTicket={handleLimpiarTicket}
           onProcesarVenta={handleProcesarVenta}
           isProcessing={isProcessingSale}
@@ -850,6 +888,24 @@ export function PosLayout({ initialData }: PosLayoutProps) {
           isOpen={isReinicioOpen}
           onClose={() => setIsReinicioOpen(false)}
           onConfirmarReinicio={handleConfirmarReinicio}
+        />
+      )}
+
+      {isFiadosOpen && (
+        <ModalFiados
+          isOpen={isFiadosOpen}
+          onClose={() => setIsFiadosOpen(false)}
+          turnoId={turno?.id || ""}
+          cajeraId={turno?.cajeraId || ""}
+          onPendientesCountChange={setFiadosCount}
+          onFiadoCobrado={(res) => {
+            playPosSound("cash", soundEnabled);
+            setTurno((prev) => ({
+              ...prev,
+              saldoEfectivoEsperado: +(prev.saldoEfectivoEsperado + res.montoEfectivo).toFixed(2),
+              saldoQrAcumulado: +(prev.saldoQrAcumulado + res.montoQr).toFixed(2),
+            }));
+          }}
         />
       )}
     </div>

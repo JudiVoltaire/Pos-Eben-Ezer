@@ -2,7 +2,7 @@
 
 import { db, client } from "@/db";
 import { ensureDatabaseReady } from "@/db/bootstrap";
-import { turnosCaja, usuarios, categorias, productos, toppingsFijos, ventas, movimientosCaja } from "@/db/schema";
+import { turnosCaja, usuarios, categorias, productos, toppingsFijos, ventas, movimientosCaja, fiados } from "@/db/schema";
 import { eq, desc, and, asc } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { despacharTestigoAsync } from "@/services/testigo-webhook";
@@ -43,7 +43,7 @@ export async function getTurnoActivo() {
       )[0];
     }
 
-    const [cats, prods, toppings, users, pendientesRendir, ultimasVentas] = await Promise.all([
+    const [cats, prods, toppings, users, pendientesRendir, ultimasVentas, fiadosPend] = await Promise.all([
       db.select().from(categorias).orderBy(asc(categorias.orden)),
       db.select().from(productos).where(eq(productos.activo, true)).orderBy(asc(productos.codigoCorto)),
       db.select().from(toppingsFijos).where(eq(toppingsFijos.activo, true)).orderBy(asc(toppingsFijos.nombre)),
@@ -63,6 +63,7 @@ export async function getTurnoActivo() {
         .where(eq(ventas.turnoId, turno.id))
         .orderBy(desc(ventas.fechaHora))
         .limit(10),
+      db.select({ id: fiados.id }).from(fiados).where(eq(fiados.estado, "PENDIENTE")),
     ]);
 
     return {
@@ -74,6 +75,7 @@ export async function getTurnoActivo() {
       usuarios: users,
       pendientesRendir,
       ultimasVentas,
+      fiadosPendientesCount: fiadosPend.length,
     };
   } catch (err: unknown) {
     console.error("Error al obtener turno activo:", err);
@@ -364,6 +366,84 @@ export async function getHistoricoTurnos(): Promise<{
     return {
       success: false,
       error: err instanceof Error ? err.message : "Error al cargar el histórico.",
+    };
+  }
+}
+
+export interface ResumenPersonaItem {
+  persona: string;
+  total: number;
+  efectivo: number;
+  qr: number;
+  cantidad: number;
+  detalles: { fecha: string; motivo: string; monto: number; bolsillo: string }[];
+}
+
+// 6. Resumen por Persona / Proveedor (neutral: no asume salario si no dice adelanto/a cuenta/saldo)
+export async function getResumenPorPersona(): Promise<{
+  success: boolean;
+  personas?: ResumenPersonaItem[];
+  error?: string;
+}> {
+  try {
+    await ensureDatabaseReady();
+    const movs = await db
+      .select()
+      .from(movimientosCaja)
+      .orderBy(desc(movimientosCaja.fechaHora));
+
+    const map = new Map<string, ResumenPersonaItem>();
+
+    const detectarPersona = (motivo: string): string | null => {
+      const m = motivo.toLowerCase();
+      if (m.includes("mirna")) return "Mirna (Dueña)";
+      if (m.includes("juan de dios")) return "Juan de Dios";
+      if (m.includes("juan diego")) return "Juan Diego";
+      if (m.includes("talyta") || m.includes("tali")) return "Talyta (Cajera)";
+      if (m.includes("keny")) return "Keny";
+      if (m.includes("norma")) return "Norma";
+      if (m.includes("leydi")) return "Leydi";
+      if (m.includes("sergio")) return "Sergio";
+      if (m.includes("venito") || m.includes("verito")) return "Venito / Verito";
+      if (m.includes("vanes")) return "Vanes";
+      if (motivo.includes(" - ")) {
+        return motivo.split(" - ").slice(1).join(" - ").trim() || null;
+      }
+      return null;
+    };
+
+    for (const mov of movs) {
+      if (mov.tipo !== "PAGO_PERSONAL" && mov.tipo !== "RETIRO_BOVEDA") continue;
+      const persona = detectarPersona(mov.motivo);
+      if (!persona) continue;
+
+      const cur = map.get(persona) || {
+        persona,
+        total: 0,
+        efectivo: 0,
+        qr: 0,
+        cantidad: 0,
+        detalles: [],
+      };
+      cur.total = +(cur.total + mov.monto).toFixed(2);
+      if (mov.bolsillo === "EFECTIVO_CAJON") cur.efectivo = +(cur.efectivo + mov.monto).toFixed(2);
+      else cur.qr = +(cur.qr + mov.monto).toFixed(2);
+      cur.cantidad += 1;
+      cur.detalles.push({
+        fecha: (mov.fechaHora || "").slice(0, 10),
+        motivo: mov.motivo,
+        monto: mov.monto,
+        bolsillo: mov.bolsillo === "EFECTIVO_CAJON" ? "EF" : "QR",
+      });
+      map.set(persona, cur);
+    }
+
+    const personas = Array.from(map.values()).sort((a, b) => b.total - a.total);
+    return { success: true, personas };
+  } catch (err: unknown) {
+    return {
+      success: false,
+      error: err instanceof Error ? err.message : "Error al calcular resumen por persona.",
     };
   }
 }

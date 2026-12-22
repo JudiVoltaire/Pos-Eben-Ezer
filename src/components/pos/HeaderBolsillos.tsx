@@ -16,6 +16,7 @@ import {
   BookOpen,
   RotateCcw,
   ArrowLeftRight,
+  HandCoins,
 } from "lucide-react";
 import { ParkedTicket, getLineTotal } from "./types";
 
@@ -23,6 +24,7 @@ interface HeaderBolsillosProps {
   saldoEfectivo: number;
   saldoQr: number;
   pendientesCount: number;
+  fiadosCount: number;
   sinPrecioCount: number;
   cajeraNombre: string;
   turnoCerrado?: boolean;
@@ -35,6 +37,7 @@ interface HeaderBolsillosProps {
   onOpenQrCobro: () => void;
   onOpenGestionCarta: () => void;
   onOpenCintaTestigo: () => void;
+  onOpenFiados: () => void;
   onOpenPendientes: () => void;
   onOpenCierreCiego: () => void;
   onOpenReinicio: () => void;
@@ -44,6 +47,7 @@ export function HeaderBolsillos({
   saldoEfectivo,
   saldoQr,
   pendientesCount,
+  fiadosCount,
   sinPrecioCount,
   cajeraNombre,
   turnoCerrado = false,
@@ -56,6 +60,7 @@ export function HeaderBolsillos({
   onOpenQrCobro,
   onOpenGestionCarta,
   onOpenCintaTestigo,
+  onOpenFiados,
   onOpenPendientes,
   onOpenCierreCiego,
   onOpenReinicio,
@@ -280,6 +285,25 @@ export function HeaderBolsillos({
           <kbd className="hidden xl:inline-block text-[9px] font-mono text-slate-400 bg-slate-900 px-1 rounded border border-slate-700">
             F4
           </kbd>
+        </button>
+
+        <button
+          type="button"
+          onClick={onOpenFiados}
+          title="Fiados y cuentas por cobrar"
+          className={`h-8 px-2 rounded-md border text-xs font-medium flex items-center gap-1 transition-colors cursor-pointer shrink-0 ${
+            fiadosCount > 0
+              ? "bg-amber-500/20 border-amber-400/70 text-amber-200 hover:bg-amber-500/30"
+              : "bg-slate-800 hover:bg-slate-700 border-slate-700 text-slate-200"
+          }`}
+        >
+          <HandCoins className="w-3.5 h-3.5 text-amber-400 shrink-0" strokeWidth={1.75} />
+          <span className="hidden xl:inline">Fiados</span>
+          {fiadosCount > 0 && (
+            <span className="h-4 min-w-[16px] px-1 rounded-full bg-amber-500 text-slate-950 text-[10px] font-mono font-bold flex items-center justify-center tabular-nums">
+              {fiadosCount}
+            </span>
+          )}
         </button>
 
         <button
