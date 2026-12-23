@@ -206,10 +206,22 @@ export function ModalFiados({
           ) : (
             filtrados.map((f) => {
               let items: ItemVentaInput[] = [];
+              let modalidadFiado: string = "LOCAL";
+              let costoDeliveryFiado = 0;
               try {
-                items = JSON.parse(f.detalleJson) as ItemVentaInput[];
+                const parsed = JSON.parse(f.detalleJson);
+                if (Array.isArray(parsed)) {
+                  items = parsed as ItemVentaInput[];
+                } else if (parsed && Array.isArray(parsed.items)) {
+                  items = parsed.items as ItemVentaInput[];
+                  modalidadFiado = parsed.modalidad || "LOCAL";
+                  costoDeliveryFiado = Number(parsed.costoDelivery) || 0;
+                }
               } catch {}
-              const resumenItems = items.map((i) => i.nombre).join(", ");
+              const resumenItems = [
+                ...items.map((i) => i.nombre),
+                ...(costoDeliveryFiado > 0 ? [`Delivery (Bs. ${costoDeliveryFiado.toFixed(2)})`] : []),
+              ].join(", ");
 
               return (
                 <div
@@ -218,8 +230,20 @@ export function ModalFiados({
                 >
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
-                      <div className="font-bold text-sm text-slate-900 truncate">
-                        {f.clienteNombre}
+                      <div className="flex items-center gap-1.5 flex-wrap">
+                        <span className="font-bold text-sm text-slate-900 truncate">
+                          {f.clienteNombre}
+                        </span>
+                        {modalidadFiado === "DELIVERY" && (
+                          <span className="px-1.5 py-0.5 rounded text-[9px] font-bold bg-indigo-100 text-indigo-900 border border-indigo-300">
+                            DELIVERY
+                          </span>
+                        )}
+                        {modalidadFiado === "PARA_LLEVAR" && (
+                          <span className="px-1.5 py-0.5 rounded text-[9px] font-bold bg-amber-100 text-amber-900 border border-amber-300">
+                            LLEVAR
+                          </span>
+                        )}
                       </div>
                       <div className="text-[11px] text-slate-500 truncate mt-0.5">
                         {resumenItems || "Consumo en caja"}

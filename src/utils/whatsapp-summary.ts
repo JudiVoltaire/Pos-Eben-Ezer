@@ -5,6 +5,7 @@ export interface WhatsAppResumenInput {
   ventasEf: number;
   ventasQr: number;
   totalVentas: number;
+  totalDelivery?: number;
   ingresosExtra?: number;
   aportesInsumos?: number;
   mercado?: number;
@@ -28,6 +29,9 @@ export function formatearResumenWhatsApp(d: WhatsAppResumenInput): string {
   lines.push(`*Ventas:* Bs. ${d.totalVentas.toFixed(2)}`);
   lines.push(`  • Efectivo: Bs. ${d.ventasEf.toFixed(2)}`);
   lines.push(`  • Banco / QR: Bs. ${d.ventasQr.toFixed(2)}`);
+  if ((d.totalDelivery || 0) > 0) {
+    lines.push(`  • Incluye Delivery: Bs. ${(d.totalDelivery || 0).toFixed(2)}`);
+  }
 
   if ((d.ingresosExtra || 0) > 0) {
     lines.push(`+ Ingresos extra: Bs. ${(d.ingresosExtra || 0).toFixed(2)}`);

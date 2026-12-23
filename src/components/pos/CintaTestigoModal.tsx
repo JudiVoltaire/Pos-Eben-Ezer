@@ -14,29 +14,52 @@ import {
   Loader2,
   Users,
   Share2,
+  Pencil,
+  Check,
+  AlertCircle,
 } from "lucide-react";
-import { EventoCinta, SnapshotTicket } from "./types";
+import { EventoCinta, MovimientoCaja, SnapshotTicket, Usuario } from "./types";
 import {
   getHistoricoTurnos,
   getResumenPorPersona,
   ResumenTurnoHistorico,
   ResumenPersonaItem,
 } from "@/actions/turno-actions";
-import { getCintaTestigoTurno } from "@/actions/movimiento-actions";
+import {
+  getCintaTestigoTurno,
+  EditarMovimientoInput,
+  TipoMovimientoCaja,
+} from "@/actions/movimiento-actions";
 import { formatearResumenWhatsApp } from "@/utils/whatsapp-summary";
+
+const OPCIONES_TIPO_MOV: { value: TipoMovimientoCaja; label: string; grupo: "INGRESO" | "EGRESO" }[] = [
+  { value: "INGRESO_INSUMOS", label: "Aporte p/ Insumos (+)", grupo: "INGRESO" },
+  { value: "INGRESO_CAMBIO", label: "Ingreso Cambio (+)", grupo: "INGRESO" },
+  { value: "INGRESO_OTRO", label: "Otro Ingreso (+)", grupo: "INGRESO" },
+  { value: "GASTO_INSUMOS", label: "Mercado / Insumos (−)", grupo: "EGRESO" },
+  { value: "PAGO_PERSONAL", label: "Personal / Proveedor (−)", grupo: "EGRESO" },
+  { value: "GASTO_SERVICIOS", label: "Servicios / Operativo (−)", grupo: "EGRESO" },
+  { value: "RETIRO_BOVEDA", label: "Retiro Dueña / Pers. (−)", grupo: "EGRESO" },
+];
 
 interface CintaTestigoModalProps {
   isOpen: boolean;
   onClose: () => void;
   eventos: EventoCinta[];
+  turnoCerrado?: boolean;
+  usuarios?: Usuario[];
   onSolicitarAnulacion?: (ticket: { nroTicket: number; ventaId: string; total: number }) => void;
+  onEditarMovimiento?: (input: EditarMovimientoInput) => Promise<{ success: boolean; error?: string }>;
 }
 
 export function CintaTestigoModal({
   isOpen,
   onClose,
   eventos,
+  turnoCerrado = false,
+  usuarios = [],
   onSolicitarAnulacion,
+  onEditarMovimiento,
 }: CintaTestigoModalProps) {
   const [vista, setVista] = useState<"ACTUAL" | "HISTORICO" | "PERSONAS">("ACTUAL");
   const [historico, setHistorico] = useState<ResumenTurnoHistorico[]>([]);
@@ -49,6 +72,57 @@ export function CintaTestigoModal({
     "TODO" | "INGRESOS" | "MERCADO" | "PERSONAL" | "SERVICIOS" | "RETIRO" | "EFECTIVO" | "QR"
   >("TODO");
   const [busqueda, setBusqueda] = useState("");
+  const [movEditando, setMovEditando] = useState<MovimientoCaja | null>(null);
+  const [editTipo, setEditTipo] = useState<TipoMovimientoCaja>("GASTO_INSUMOS");
+  const [editBolsillo, setEditBolsillo] = useState<"EFECTIVO_CAJON" | "QR_BANCO">("EFECTIVO_CAJON");
+  const [editMontoStr, setEditMontoStr] = useState("");
+  const [editMotivo, setEditMotivo] = useState("");
+  const [editNota, setEditNota] = useState("");
+  const [editReceptorId, setEditReceptorId] = useState("");
+  const [editError, setEditError] = useState<string | null>(null);
+  const [editSaving, setEditSaving] = useState(false);
+
+  const abrirEditorMov = (m: MovimientoCaja) => {
+    setMovEditando(m);
+    setEditTipo(m.tipo as TipoMovimientoCaja);
+    setEditBolsillo(m.bolsillo === "QR_BANCO" ? "QR_BANCO" : "EFECTIVO_CAJON");
+    setEditMontoStr(String(m.monto));
+    setEditMotivo(m.motivo);
+    setEditNota(m.notaOpcional || "");
+    setEditReceptorId(m.receptorId || "");
+    setEditError(null);
+  };
+
+  const handleGuardarEdicionMov = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!movEditando || !onEditarMovimiento) return;
+    const montoNum = parseFloat(editMontoStr.replace(",", "."));
+    if (!Number.isFinite(montoNum) || montoNum <= 0) {
+      setEditError("Ingresa un monto mayor a Bs. 0.");
+      return;
+    }
+    if (!editMotivo.trim()) {
+      setEditError("El motivo no puede estar vacío.");
+      return;
+    }
+    setEditSaving(true);
+    setEditError(null);
+    const res = await onEditarMovimiento({
+      movimientoId: movEditando.id,
+      tipo: editTipo,
+      bolsillo: editBolsillo,
+      monto: +montoNum.toFixed(2),
+      motivo: editMotivo.trim(),
+      notaOpcional: editNota.trim() || undefined,
+      receptorId: editReceptorId || null,
+    });
+    setEditSaving(false);
+    if (res.success) {
+      setMovEditando(null);
+    } else {
+      setEditError(res.error || "No se pudo guardar el cambio.");
+    }
+  };
 
   const eventosFuente = diaHistActivo ? diaHistActivo.eventos : eventos;
 
@@ -154,6 +228,7 @@ export function CintaTestigoModal({
   const resumen = useMemo(() => {
     let ventasTotal = 0;
     let ventasCount = 0;
+    let deliveryTotal = 0;
     let ingresosExtra = 0;
     let aportesInsumos = 0;
     let mercadoTotal = 0;
@@ -165,6 +240,12 @@ export function CintaTestigoModal({
       if (ev.tipoEvento === "VENTA") {
         ventasTotal += ev.data.totalFinal || 0;
         ventasCount += 1;
+        try {
+          const snap = JSON.parse(ev.data.snapshotTicketJson) as SnapshotTicket;
+          if (snap?.costoDelivery && snap.costoDelivery > 0) {
+            deliveryTotal += snap.costoDelivery;
+          }
+        } catch {}
       } else {
         const m = ev.data;
         if (m.tipo === "INGRESO_INSUMOS") {
@@ -188,6 +269,7 @@ export function CintaTestigoModal({
     return {
       ventasTotal,
       ventasCount,
+      deliveryTotal: +deliveryTotal.toFixed(2),
       ingresosExtra,
       aportesInsumos,
       mercadoTotal,
@@ -216,6 +298,7 @@ export function CintaTestigoModal({
       ventasEf,
       ventasQr,
       totalVentas: resumen.ventasTotal,
+      totalDelivery: resumen.deliveryTotal,
       ingresosExtra: resumen.ingresosExtra,
       aportesInsumos: resumen.aportesInsumos,
       mercado: resumen.mercadoTotal,
@@ -240,9 +323,11 @@ export function CintaTestigoModal({
         try {
           snap = JSON.parse(v.snapshotTicketJson) as SnapshotTicket;
         } catch {}
-        const itemsTxt = (snap?.items || [])
-          .map((i) => `${i.nombre} (Bs. ${i.totalItem})`)
-          .join(" + ");
+        const itemsList = (snap?.items || []).map((i) => `${i.nombre} (Bs. ${i.totalItem})`);
+        if ((snap?.costoDelivery || 0) > 0) {
+          itemsList.push(`Delivery (Bs. ${snap?.costoDelivery})`);
+        }
+        const itemsTxt = itemsList.join(" + ");
         return [
           "VENTA",
           `#${v.nroTicket}`,
@@ -615,6 +700,11 @@ export function CintaTestigoModal({
                             LLEVAR
                           </span>
                         )}
+                        {snap?.modalidad === "DELIVERY" && (
+                          <span className="px-1.5 py-0.5 rounded text-[9px] font-bold bg-indigo-100 text-indigo-900 border border-indigo-300">
+                            DELIVERY
+                          </span>
+                        )}
                         {snap?.clienteNombre && (
                           <span className="text-[11px] text-sky-800 font-sans font-semibold">
                             · {snap.clienteNombre}
@@ -683,6 +773,14 @@ export function CintaTestigoModal({
                           </span>
                         </div>
                       ))}
+                      {(snap?.costoDelivery || 0) > 0 && (
+                        <div className="flex justify-between items-center gap-2 text-indigo-800 font-semibold pt-0.5">
+                          <span>+ Delivery</span>
+                          <span className="tabular-nums shrink-0">
+                            Bs. {(snap?.costoDelivery || 0).toFixed(2)}
+                          </span>
+                        </div>
+                      )}
                     </div>
 
                     <div className="border-t border-slate-200 pt-2 mt-2 flex items-center justify-between text-xs tabular-nums">
@@ -763,7 +861,7 @@ export function CintaTestigoModal({
                       </div>
                     </div>
 
-                    <div className="text-right shrink-0">
+                    <div className="text-right shrink-0 flex flex-col items-end gap-1">
                       <div
                         className={`text-sm font-bold tabular-nums ${
                           esIngreso ? "text-emerald-700" : "text-rose-700"
@@ -771,13 +869,26 @@ export function CintaTestigoModal({
                       >
                         {esIngreso ? "+" : "-"}Bs. {m.monto.toFixed(2)}
                       </div>
-                      <span className="text-[10px] text-slate-500">
-                        {m.estadoRendicion === "PENDIENTE_COMPROBANTE"
-                          ? "Falta foto"
-                          : m.estadoRendicion === "RESPALDADO"
-                          ? "Respaldado"
-                          : "Sin recibo"}
-                      </span>
+                      <div className="flex items-center gap-2">
+                        <span className="text-[10px] text-slate-500">
+                          {m.estadoRendicion === "PENDIENTE_COMPROBANTE"
+                            ? "Falta foto"
+                            : m.estadoRendicion === "RESPALDADO"
+                            ? "Respaldado"
+                            : "Sin recibo"}
+                        </span>
+                        {onEditarMovimiento && !diaHistActivo && !turnoCerrado && (
+                          <button
+                            type="button"
+                            onClick={() => abrirEditorMov(m)}
+                            title="Editar movimiento del día"
+                            className="text-[10px] font-sans font-semibold text-sky-700 hover:text-sky-900 flex items-center gap-0.5 px-1.5 py-0.5 rounded border border-sky-200 bg-sky-50 hover:bg-sky-100 cursor-pointer transition-colors"
+                          >
+                            <Pencil className="w-2.5 h-2.5" />
+                            <span>Editar</span>
+                          </button>
+                        )}
+                      </div>
                     </div>
                   </div>
                 );
@@ -788,6 +899,209 @@ export function CintaTestigoModal({
         </>
         )}
       </div>
+
+      {/* Sub-modal: Editor de movimiento del día (solo caja abierta) */}
+      {movEditando && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Editar movimiento de caja"
+          onClick={() => !editSaving && setMovEditando(null)}
+          className="fixed inset-0 z-[60] bg-slate-950/65 backdrop-blur-xs flex items-center justify-center p-3 animate-pos-backdrop"
+        >
+          <form
+            onClick={(e) => e.stopPropagation()}
+            onSubmit={handleGuardarEdicionMov}
+            className="bg-white border border-slate-300 rounded-xl w-full max-w-md shadow-2xl overflow-hidden animate-pos-modal"
+          >
+            <div className="h-11 px-4 bg-[#162032] text-white flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <Pencil className="w-4 h-4 text-sky-400" strokeWidth={2} />
+                <h4 className="text-xs font-bold uppercase tracking-wider">
+                  Editar Movimiento del Día
+                </h4>
+              </div>
+              <button
+                type="button"
+                disabled={editSaving}
+                onClick={() => setMovEditando(null)}
+                className="text-slate-300 hover:text-white p-1 rounded cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="p-4 space-y-3 text-xs">
+              <div>
+                <label className="text-[10px] font-bold uppercase tracking-wider text-slate-500 block mb-1">
+                  Tipo de Movimiento
+                </label>
+                <select
+                  value={editTipo}
+                  onChange={(e) => setEditTipo(e.target.value as TipoMovimientoCaja)}
+                  className="w-full h-9 px-2.5 bg-slate-50 border border-slate-300 focus:border-sky-600 rounded-md text-xs font-semibold text-slate-900 focus:outline-none"
+                >
+                  {OPCIONES_TIPO_MOV.map((opt) => (
+                    <option key={opt.value} value={opt.value}>
+                      {opt.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="grid grid-cols-2 gap-2.5">
+                <div>
+                  <label className="text-[10px] font-bold uppercase tracking-wider text-slate-500 block mb-1">
+                    Bolsillo
+                  </label>
+                  <div className="grid grid-cols-2 gap-1 bg-slate-100 p-0.5 rounded-md border border-slate-300">
+                    <button
+                      type="button"
+                      onClick={() => setEditBolsillo("EFECTIVO_CAJON")}
+                      className={`h-8 rounded text-[11px] font-bold cursor-pointer transition-colors ${
+                        editBolsillo === "EFECTIVO_CAJON"
+                          ? "bg-emerald-600 text-white"
+                          : "text-slate-600 hover:bg-white"
+                      }`}
+                    >
+                      Efectivo
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setEditBolsillo("QR_BANCO")}
+                      className={`h-8 rounded text-[11px] font-bold cursor-pointer transition-colors ${
+                        editBolsillo === "QR_BANCO"
+                          ? "bg-sky-700 text-white"
+                          : "text-slate-600 hover:bg-white"
+                      }`}
+                    >
+                      QR / Banco
+                    </button>
+                  </div>
+                </div>
+
+                <div>
+                  <label className="text-[10px] font-bold uppercase tracking-wider text-slate-500 block mb-1">
+                    Monto (Bs.)
+                  </label>
+                  <input
+                    type="number"
+                    min="0.5"
+                    step="0.5"
+                    required
+                    value={editMontoStr}
+                    onChange={(e) => {
+                      setEditMontoStr(e.target.value);
+                      setEditError(null);
+                    }}
+                    className="w-full h-9 px-2.5 bg-slate-50 border border-slate-300 focus:border-sky-600 rounded-md text-right font-mono font-bold text-sm tabular-nums text-slate-900 focus:outline-none"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="text-[10px] font-bold uppercase tracking-wider text-slate-500 block mb-1">
+                  Motivo / Descripción
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={editMotivo}
+                  onChange={(e) => {
+                    setEditMotivo(e.target.value);
+                    setEditError(null);
+                  }}
+                  className="w-full h-9 px-2.5 bg-slate-50 border border-slate-300 focus:border-sky-600 rounded-md text-xs text-slate-900 focus:outline-none"
+                />
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <div>
+                  <label className="text-[10px] font-bold uppercase tracking-wider text-slate-500 block mb-1">
+                    Persona / Receptor
+                  </label>
+                  <select
+                    value={editReceptorId}
+                    onChange={(e) => setEditReceptorId(e.target.value)}
+                    className="w-full h-9 px-2 bg-slate-50 border border-slate-300 focus:border-sky-600 rounded-md text-xs text-slate-900 focus:outline-none"
+                  >
+                    <option value="">Sin especificar</option>
+                    {usuarios.map((u) => (
+                      <option key={u.id} value={u.id}>
+                        {u.nombre}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label className="text-[10px] font-bold uppercase tracking-wider text-slate-500 block mb-1">
+                    Nota opcional
+                  </label>
+                  <input
+                    type="text"
+                    value={editNota}
+                    onChange={(e) => setEditNota(e.target.value)}
+                    placeholder="Detalle adicional..."
+                    className="w-full h-9 px-2.5 bg-slate-50 border border-slate-300 focus:border-sky-600 rounded-md text-xs text-slate-900 focus:outline-none"
+                  />
+                </div>
+              </div>
+
+              {/* Resumen automático del ajuste en caja */}
+              {(() => {
+                const montoParsed = parseFloat(editMontoStr.replace(",", "."));
+                if (!Number.isFinite(montoParsed) || montoParsed <= 0) return null;
+                const oldSign = movEditando.tipo.startsWith("INGRESO_") ? 1 : -1;
+                const oldEf = movEditando.bolsillo === "EFECTIVO_CAJON" ? oldSign * movEditando.monto : 0;
+                const oldQr = movEditando.bolsillo === "QR_BANCO" ? oldSign * movEditando.monto : 0;
+                const newSign = editTipo.startsWith("INGRESO_") ? 1 : -1;
+                const newEf = editBolsillo === "EFECTIVO_CAJON" ? newSign * montoParsed : 0;
+                const newQr = editBolsillo === "QR_BANCO" ? newSign * montoParsed : 0;
+                const netEf = +(newEf - oldEf).toFixed(2);
+                const netQr = +(newQr - oldQr).toFixed(2);
+                if (netEf === 0 && netQr === 0) return null;
+                return (
+                  <div className="p-2 rounded-md bg-sky-50 border border-sky-200 text-[11px] font-mono text-sky-900 flex flex-wrap items-center justify-between gap-2">
+                    <span className="font-sans font-semibold">Ajuste automático en caja:</span>
+                    <span className="font-bold tabular-nums">
+                      {netEf !== 0 && `EF ${netEf > 0 ? "+" : ""}Bs. ${netEf.toFixed(2)}`}
+                      {netEf !== 0 && netQr !== 0 && " · "}
+                      {netQr !== 0 && `QR ${netQr > 0 ? "+" : ""}Bs. ${netQr.toFixed(2)}`}
+                    </span>
+                  </div>
+                );
+              })()}
+
+              {editError && (
+                <div className="p-2 rounded-md bg-rose-50 border border-rose-300 text-rose-800 text-[11px] font-semibold flex items-center gap-1.5">
+                  <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                  <span>{editError}</span>
+                </div>
+              )}
+
+              <div className="flex gap-2 pt-1">
+                <button
+                  type="button"
+                  disabled={editSaving}
+                  onClick={() => setMovEditando(null)}
+                  className="flex-1 h-9 rounded-lg border border-slate-300 bg-slate-50 hover:bg-slate-100 text-slate-700 text-xs font-bold cursor-pointer"
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="submit"
+                  disabled={editSaving}
+                  className="flex-1 h-9 rounded-lg bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white text-xs font-bold uppercase tracking-wider flex items-center justify-center gap-1.5 cursor-pointer"
+                >
+                  {editSaving ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Check className="w-3.5 h-3.5" />}
+                  <span>{editSaving ? "Guardando..." : "Guardar"}</span>
+                </button>
+              </div>
+            </div>
+          </form>
+        </div>
+      )}
     </div>
   );
 }

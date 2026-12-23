@@ -24,7 +24,7 @@ export interface ToppingSeed {
   precio: number;
 }
 
-export const CATALOGO_VERSION = "ebenezer_menu_v5_precios_reales_y_historico";
+export const CATALOGO_VERSION = "ebenezer_menu_v6_especiales_y_delivery";
 
 // PIN de 4 dígitos de todos los usuarios (fijo, sin edición desde la app por ahora)
 export const PIN_GENERAL = "2410";
@@ -61,6 +61,10 @@ export const EBEN_EZER_CATEGORIAS: CategoriaSeed[] = [
   // Caja Almuerzos (subpestañas Sopas y Segundos)
   { id: "cat-eb-sopas", nombre: "Sopas", colorSemantica: "amber", icono: "Soup", orden: 7 },
   { id: "cat-eb-segundos", nombre: "Segundos", colorSemantica: "rose", icono: "UtensilsCrossed", orden: 8 },
+  // Caja Especiales (precio editable del día al tocar)
+  { id: "cat-eb-esp-bebidas", nombre: "Bebidas Especiales", colorSemantica: "purple", icono: "Coffee", orden: 9 },
+  { id: "cat-eb-esp-desayunos", nombre: "Desayunos Especiales", colorSemantica: "amber", icono: "Utensils", orden: 10 },
+  { id: "cat-eb-esp-almuerzos", nombre: "Almuerzos Especiales", colorSemantica: "rose", icono: "Soup", orden: 11 },
 ];
 
 export const EBEN_EZER_PRODUCTOS: ProductoSeed[] = [
@@ -151,6 +155,13 @@ export const EBEN_EZER_PRODUCTOS: ProductoSeed[] = [
   { id: "prod-eb-68", categoriaId: "cat-eb-dulces", codigoCorto: "#68", nombre: "Galletas", precioBase: 10, esFavoritoFlash: false },
   { id: "prod-eb-69", categoriaId: "cat-eb-frias", codigoCorto: "#69", nombre: "Botella de Agua", precioBase: 10, esFavoritoFlash: false },
   { id: "prod-eb-70", categoriaId: "cat-eb-frias", codigoCorto: "#70", nombre: "Té Frío / Jamaica Fría", precioBase: 10, esFavoritoFlash: true },
+
+  // 10. ESPECIALES DEL DÍA (precio editable en blanco al seleccionar en caja)
+  { id: "prod-eb-esp-01", categoriaId: "cat-eb-esp-bebidas", codigoCorto: "#E1", nombre: "Café Especial", precioBase: 0, esFavoritoFlash: false },
+  { id: "prod-eb-esp-02", categoriaId: "cat-eb-esp-bebidas", codigoCorto: "#E2", nombre: "Té Especial", precioBase: 0, esFavoritoFlash: false },
+  { id: "prod-eb-esp-03", categoriaId: "cat-eb-esp-desayunos", codigoCorto: "#E3", nombre: "Omelette Especial", precioBase: 0, esFavoritoFlash: false },
+  { id: "prod-eb-esp-04", categoriaId: "cat-eb-esp-almuerzos", codigoCorto: "#E4", nombre: "Sopa Especial", precioBase: 0, esFavoritoFlash: false },
+  { id: "prod-eb-esp-05", categoriaId: "cat-eb-esp-almuerzos", codigoCorto: "#E5", nombre: "Segundo Especial", precioBase: 0, esFavoritoFlash: false },
 ];
 
 export const EBEN_EZER_TOPPINGS: ToppingSeed[] = [
@@ -336,7 +347,7 @@ async function runBootstrap(): Promise<void> {
       sql: `INSERT INTO productos (id, categoria_id, codigo_corto, nombre, precio_base, es_favorito_flash, activo)
             VALUES (?, ?, ?, ?, ?, ?, 1)
             ON CONFLICT(id) DO UPDATE SET
-              precio_base = CASE WHEN excluded.precio_base > 0 THEN excluded.precio_base ELSE productos.precio_base END`,
+              precio_base = CASE WHEN productos.precio_base <= 0 THEN excluded.precio_base ELSE productos.precio_base END`,
       args: [
         prod.id,
         prod.categoriaId,

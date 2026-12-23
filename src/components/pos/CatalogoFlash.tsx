@@ -17,7 +17,7 @@ import {
   UtensilsCrossed,
 } from "lucide-react";
 
-const ALMUERZOS_CAT_IDS = new Set(["cat-eb-sopas", "cat-eb-segundos"]);
+import { ALMUERZOS_CAT_IDS, isEspecialCategoria } from "@/utils/pos-constants";
 import { BarraExtras } from "./BarraExtras";
 import { Categoria, Producto, TicketLine, ToppingFijo, parseSupermarketQuery } from "./types";
 
@@ -58,11 +58,15 @@ export function CatalogoFlash({
   onEditPrecioProducto,
   onOpenCartaExtras,
 }: CatalogoFlashProps) {
-  const [areaActiva, setAreaActiva] = useState<"CAFETERIA" | "ALMUERZOS">("CAFETERIA");
+  const [areaActiva, setAreaActiva] = useState<"CAFETERIA" | "ALMUERZOS" | "ESPECIALES">("CAFETERIA");
   const [filtroTab, setFiltroTab] = useState<string>("TODOS");
   const [busqueda, setBusqueda] = useState("");
   const [flashId, setFlashId] = useState<string | null>(null);
+  const [especialPendiente, setEspecialPendiente] = useState<{ prod: Producto; qty: number } | null>(null);
+  const [especialPrecioStr, setEspecialPrecioStr] = useState("");
+  const [especialError, setEspecialError] = useState<string | null>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
+  const especialInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -77,14 +81,28 @@ export function CatalogoFlash({
         searchInputRef.current?.focus();
       } else if (e.key === "F8") {
         e.preventDefault();
-        setAreaActiva((prev) => (prev === "CAFETERIA" ? "ALMUERZOS" : "CAFETERIA"));
+        setAreaActiva((prev) =>
+          prev === "CAFETERIA" ? "ALMUERZOS" : prev === "ALMUERZOS" ? "ESPECIALES" : "CAFETERIA"
+        );
         setFiltroTab("TODOS");
         setBusqueda("");
+      } else if (e.key === "Escape" && especialPendiente) {
+        e.preventDefault();
+        setEspecialPendiente(null);
+        setEspecialPrecioStr("");
+        setEspecialError(null);
       }
     };
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, []);
+  }, [especialPendiente]);
+
+  useEffect(() => {
+    if (especialPendiente) {
+      const timer = setTimeout(() => especialInputRef.current?.focus(), 20);
+      return () => clearTimeout(timer);
+    }
+  }, [especialPendiente]);
 
   const qtyByProduct = useMemo(() => {
     const map = new Map<string, number>();
@@ -97,32 +115,49 @@ export function CatalogoFlash({
   const catMap = useMemo(() => new Map(categorias.map((c) => [c.id, c])), [categorias]);
 
   const categoriasCafeteria = useMemo(
-    () => categorias.filter((c) => !ALMUERZOS_CAT_IDS.has(c.id)),
+    () => categorias.filter((c) => !ALMUERZOS_CAT_IDS.has(c.id) && !isEspecialCategoria(c.id)),
     [categorias]
   );
   const categoriasAlmuerzos = useMemo(
     () => categorias.filter((c) => ALMUERZOS_CAT_IDS.has(c.id)),
     [categorias]
   );
+  const categoriasEspeciales = useMemo(
+    () => categorias.filter((c) => isEspecialCategoria(c.id)),
+    [categorias]
+  );
   const categoriasEnArea =
-    areaActiva === "CAFETERIA" ? categoriasCafeteria : categoriasAlmuerzos;
+    areaActiva === "CAFETERIA"
+      ? categoriasCafeteria
+      : areaActiva === "ALMUERZOS"
+      ? categoriasAlmuerzos
+      : categoriasEspeciales;
 
   const productosEnArea = useMemo(
     () =>
       productos.filter((p) =>
         areaActiva === "CAFETERIA"
-          ? !ALMUERZOS_CAT_IDS.has(p.categoriaId)
-          : ALMUERZOS_CAT_IDS.has(p.categoriaId)
+          ? !ALMUERZOS_CAT_IDS.has(p.categoriaId) && !isEspecialCategoria(p.categoriaId)
+          : areaActiva === "ALMUERZOS"
+          ? ALMUERZOS_CAT_IDS.has(p.categoriaId)
+          : isEspecialCategoria(p.categoriaId)
       ),
     [productos, areaActiva]
   );
 
   const countCafeteria = useMemo(
-    () => productos.filter((p) => !ALMUERZOS_CAT_IDS.has(p.categoriaId)).length,
+    () =>
+      productos.filter(
+        (p) => !ALMUERZOS_CAT_IDS.has(p.categoriaId) && !isEspecialCategoria(p.categoriaId)
+      ).length,
     [productos]
   );
   const countAlmuerzos = useMemo(
     () => productos.filter((p) => ALMUERZOS_CAT_IDS.has(p.categoriaId)).length,
+    [productos]
+  );
+  const countEspeciales = useMemo(
+    () => productos.filter((p) => isEspecialCategoria(p.categoriaId)).length,
     [productos]
   );
 
@@ -167,16 +202,42 @@ export function CatalogoFlash({
 
   const handleTapProducto = (prod: Producto, overrideQty?: number) => {
     if (disabled) return;
+    const qtyToUse = overrideQty ?? (hasMultiplierSyntax ? parsedQuery.qty : multiplier);
+    if (isEspecialCategoria(prod.categoriaId)) {
+      setEspecialPendiente({ prod, qty: qtyToUse });
+      setEspecialPrecioStr("");
+      setEspecialError(null);
+      return;
+    }
     if (prod.precioBase <= 0) {
       onEditPrecioProducto(prod);
       return;
     }
-    const qtyToUse = overrideQty ?? (hasMultiplierSyntax ? parsedQuery.qty : multiplier);
     onSelectProducto(prod, qtyToUse);
     setFlashId(prod.id);
     setTimeout(() => {
       setFlashId((prev) => (prev === prod.id ? null : prev));
     }, 180);
+  };
+
+  const handleConfirmarPrecioEspecial = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!especialPendiente) return;
+    const precio = parseFloat(especialPrecioStr.replace(",", "."));
+    if (!Number.isFinite(precio) || precio <= 0) {
+      setEspecialError("Ingresa un precio mayor a Bs. 0.");
+      return;
+    }
+    const precioFinal = +precio.toFixed(2);
+    onSelectProducto({ ...especialPendiente.prod, precioBase: precioFinal }, especialPendiente.qty);
+    const id = especialPendiente.prod.id;
+    setFlashId(id);
+    setTimeout(() => {
+      setFlashId((prev) => (prev === id ? null : prev));
+    }, 180);
+    setEspecialPendiente(null);
+    setEspecialPrecioStr("");
+    setEspecialError(null);
   };
 
   const handleSearchKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
@@ -250,7 +311,8 @@ export function CatalogoFlash({
     const cat = catMap.get(prod.categoriaId);
     const qty = qtyByProduct.get(prod.id) || 0;
     const isFlashing = flashId === prod.id;
-    const sinPrecio = prod.precioBase <= 0;
+    const esEspecial = isEspecialCategoria(prod.categoriaId);
+    const sinPrecio = !esEspecial && prod.precioBase <= 0;
     const accentClass = getAccentBar(cat?.colorSemantica || "orange", isFastHighlight);
 
     return (
@@ -264,6 +326,8 @@ export function CatalogoFlash({
             ? "bg-emerald-100 border-emerald-600 ring-2 ring-emerald-400/50"
             : qty > 0
             ? "bg-emerald-50/75 border-emerald-500 hover:bg-emerald-50"
+            : esEspecial
+            ? "bg-violet-50/45 border-violet-300 hover:border-violet-500 hover:bg-violet-50/90"
             : sinPrecio
             ? "bg-amber-50/40 border-amber-300 hover:border-amber-500 hover:bg-amber-50/80"
             : "bg-white border-slate-300 hover:border-slate-400 hover:bg-slate-50/90"
@@ -294,9 +358,13 @@ export function CatalogoFlash({
         {/* Fila inferior: Código si está seleccionado + Precio fuerte */}
         <div className="flex items-baseline justify-between w-full pt-1 border-t border-slate-100">
           <span className="text-[10px] font-mono text-slate-500">
-            {qty > 0 ? prod.codigoCorto : sinPrecio ? "Pendiente" : multiplier > 1 ? `+${multiplier} uds` : "PLU"}
+            {qty > 0 ? prod.codigoCorto : esEspecial ? "Del día" : sinPrecio ? "Pendiente" : multiplier > 1 ? `+${multiplier} uds` : "PLU"}
           </span>
-          {sinPrecio ? (
+          {esEspecial ? (
+            <span className="text-[11px] font-bold px-1.5 py-0.5 rounded bg-violet-100 text-violet-900 border border-violet-300">
+              Precio del día
+            </span>
+          ) : sinPrecio ? (
             <span className="text-[11px] font-bold px-1.5 py-0.5 rounded bg-amber-100 text-amber-900 border border-amber-300">
               Definir Bs.
             </span>
@@ -369,13 +437,44 @@ export function CatalogoFlash({
                 {countAlmuerzos}
               </span>
             </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                setAreaActiva("ESPECIALES");
+                setFiltroTab("TODOS");
+                setBusqueda("");
+              }}
+              className={`h-8 px-4 rounded-md text-xs font-bold flex items-center gap-2 transition-all cursor-pointer ${
+                areaActiva === "ESPECIALES" && !queryNormalizada
+                  ? "bg-violet-700 text-white shadow-xs"
+                  : "text-slate-700 hover:bg-white/70"
+              }`}
+            >
+              <Sparkles
+                className={`w-4 h-4 ${
+                  areaActiva === "ESPECIALES" && !queryNormalizada ? "text-amber-300" : "text-violet-600"
+                }`}
+                strokeWidth={2}
+              />
+              <span>Especiales</span>
+              <span
+                className={`text-[10px] font-mono px-1.5 py-0.5 rounded tabular-nums ${
+                  areaActiva === "ESPECIALES" && !queryNormalizada
+                    ? "bg-white/20 text-white"
+                    : "bg-slate-300/70 text-slate-700"
+                }`}
+              >
+                {countEspeciales}
+              </span>
+            </button>
           </div>
 
           <span className="hidden xl:inline-flex items-center gap-1.5 text-[10px] font-mono font-medium text-slate-500">
             <kbd className="px-1.5 py-0.5 rounded bg-white border border-slate-300 text-slate-700">
               F8
             </kbd>
-            <span>Cambiar Cafetería / Almuerzos</span>
+            <span>Cambiar Cafetería / Almuerzos / Especiales</span>
           </span>
         </div>
 
@@ -429,6 +528,8 @@ export function CatalogoFlash({
                   isActiva
                     ? areaActiva === "ALMUERZOS"
                       ? "bg-rose-700 border-rose-800 text-white"
+                      : areaActiva === "ESPECIALES"
+                      ? "bg-violet-700 border-violet-800 text-white"
                       : "bg-sky-700 border-sky-800 text-white"
                     : "bg-white border-slate-300 text-slate-700 hover:bg-slate-100"
                 }`}
@@ -564,6 +665,105 @@ export function CatalogoFlash({
         onClearSelection={onClearSelection}
         onOpenCartaExtras={onOpenCartaExtras}
       />
+
+      {/* 5. DIÁLOGO RÁPIDO DE PRECIO DEL DÍA PARA ESPECIALES */}
+      {especialPendiente && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={`Precio del día para ${especialPendiente.prod.nombre}`}
+          onClick={() => {
+            setEspecialPendiente(null);
+            setEspecialPrecioStr("");
+            setEspecialError(null);
+          }}
+          className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-3 animate-pos-backdrop"
+        >
+          <form
+            onClick={(e) => e.stopPropagation()}
+            onSubmit={handleConfirmarPrecioEspecial}
+            className="bg-white border border-violet-300 rounded-xl w-full max-w-xs shadow-2xl overflow-hidden animate-pos-modal"
+          >
+            <div className="h-11 px-4 bg-violet-700 text-white flex items-center justify-between">
+              <div className="flex items-center gap-2 min-w-0">
+                <Sparkles className="w-4 h-4 text-amber-300 shrink-0" strokeWidth={2} />
+                <span className="text-xs font-bold uppercase tracking-wider truncate">
+                  Especial del Día
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setEspecialPendiente(null);
+                  setEspecialPrecioStr("");
+                  setEspecialError(null);
+                }}
+                className="text-violet-200 hover:text-white p-1 rounded cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="p-4 space-y-3">
+              <div className="text-center">
+                <div className="text-sm font-bold text-slate-900">
+                  {especialPendiente.prod.nombre}
+                </div>
+                <div className="text-[11px] text-slate-500 font-mono mt-0.5">
+                  {especialPendiente.prod.codigoCorto}
+                  {especialPendiente.qty > 1 ? ` · ×${especialPendiente.qty} uds.` : ""}
+                </div>
+              </div>
+
+              <div>
+                <label className="text-[10px] font-bold uppercase tracking-wider text-slate-500 block mb-1">
+                  Precio del día (Bs.)
+                </label>
+                <input
+                  ref={especialInputRef}
+                  type="number"
+                  min="0.5"
+                  step="0.5"
+                  inputMode="decimal"
+                  required
+                  value={especialPrecioStr}
+                  onChange={(e) => {
+                    setEspecialPrecioStr(e.target.value);
+                    setEspecialError(null);
+                  }}
+                  placeholder="0.00"
+                  className="w-full h-12 bg-slate-50 border-2 border-violet-300 focus:border-violet-600 rounded-lg px-3 text-center text-2xl font-bold font-mono tabular-nums text-slate-900 focus:outline-none"
+                />
+                {especialError && (
+                  <p className="text-[11px] font-semibold text-rose-600 mt-1 text-center">
+                    {especialError}
+                  </p>
+                )}
+              </div>
+
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setEspecialPendiente(null);
+                    setEspecialPrecioStr("");
+                    setEspecialError(null);
+                  }}
+                  className="flex-1 h-10 rounded-lg border border-slate-300 bg-slate-50 hover:bg-slate-100 text-slate-700 text-xs font-bold cursor-pointer"
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="submit"
+                  className="flex-1 h-10 rounded-lg bg-violet-700 hover:bg-violet-600 text-white text-xs font-bold uppercase tracking-wider cursor-pointer"
+                >
+                  Agregar
+                </button>
+              </div>
+            </div>
+          </form>
+        </div>
+      )}
     </section>
   );
 }

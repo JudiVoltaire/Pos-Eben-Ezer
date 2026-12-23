@@ -27,6 +27,7 @@ export interface ReporteZ {
   saldoFondoInsumos?: number;
   totalPlatosBase: number;
   totalExtras: number;
+  totalDelivery?: number;
   totalRecaudadoGeneral: number;
   top5Productos: { nombre: string; cantidad: number; total: number }[];
   movimientos: MovimientoCaja[];
@@ -116,6 +117,7 @@ export function CierreCajaModal({
                       ventasEf: reporteZ.totalVentasEfectivo ?? 0,
                       ventasQr: reporteZ.totalVentasQr ?? 0,
                       totalVentas: reporteZ.totalRecaudadoGeneral,
+                      totalDelivery: reporteZ.totalDelivery || 0,
                       ingresosExtra:
                         (reporteZ.totalIngresosInsumos || 0) +
                         (reporteZ.totalIngresosCambio || 0) +
@@ -376,6 +378,12 @@ export function CierreCajaModal({
                     <span>Extras y Adicionales:</span>
                     <span>+Bs. {reporteZ.totalExtras.toFixed(2)}</span>
                   </div>
+                  {(reporteZ.totalDelivery || 0) > 0 && (
+                    <div className="flex justify-between text-indigo-700 font-semibold">
+                      <span>Incluye Delivery:</span>
+                      <span>Bs. {(reporteZ.totalDelivery || 0).toFixed(2)}</span>
+                    </div>
+                  )}
                 </div>
 
                 {reporteZ.top5Productos.length > 0 && (

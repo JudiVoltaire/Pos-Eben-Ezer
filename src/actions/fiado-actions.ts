@@ -6,11 +6,43 @@ import { fiados, ventas } from "@/db/schema";
 import { desc, eq, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { ItemVentaInput } from "./venta-actions";
+import { ModalidadTicket } from "@/utils/pos-constants";
 
 export interface RegistrarFiadoInput {
   turnoId: string;
   clienteNombre: string;
   items: ItemVentaInput[];
+  modalidad?: ModalidadTicket;
+  costoDelivery?: number;
+}
+
+interface FiadoDetalleParsed {
+  items: ItemVentaInput[];
+  modalidad: ModalidadTicket;
+  costoDelivery: number;
+}
+
+function parseFiadoDetalle(detalleJson: string): FiadoDetalleParsed {
+  try {
+    const parsed = JSON.parse(detalleJson);
+    if (Array.isArray(parsed)) {
+      return { items: parsed as ItemVentaInput[], modalidad: "LOCAL", costoDelivery: 0 };
+    }
+    if (parsed && typeof parsed === "object" && Array.isArray(parsed.items)) {
+      const modalidad: ModalidadTicket =
+        parsed.modalidad === "DELIVERY" || parsed.modalidad === "PARA_LLEVAR"
+          ? parsed.modalidad
+          : "LOCAL";
+      const costoDelivery =
+        modalidad === "DELIVERY" ? Math.max(0, +(Number(parsed.costoDelivery) || 0).toFixed(2)) : 0;
+      return {
+        items: parsed.items as ItemVentaInput[],
+        modalidad,
+        costoDelivery,
+      };
+    }
+  } catch {}
+  return { items: [], modalidad: "LOCAL", costoDelivery: 0 };
 }
 
 export interface FiadoRegistro {
@@ -37,10 +69,23 @@ export async function registrarFiado(input: RegistrarFiadoInput) {
       return { success: false, error: "El ticket está vacío." };
     }
 
-    const monto = +input.items.reduce((s, it) => s + (it.totalItem || 0), 0).toFixed(2);
+    const modalidadFinal: ModalidadTicket = input.modalidad || "LOCAL";
+    const costoDelivery =
+      modalidadFinal === "DELIVERY"
+        ? Math.max(0, +(Number(input.costoDelivery) || 0).toFixed(2))
+        : 0;
+
+    const montoItems = input.items.reduce((s, it) => s + (it.totalItem || 0), 0);
+    const monto = +(montoItems + costoDelivery).toFixed(2);
     if (monto <= 0) {
       return { success: false, error: "El monto debe ser mayor a Bs. 0." };
     }
+
+    const detallePayload = JSON.stringify({
+      items: input.items,
+      modalidad: modalidadFinal,
+      costoDelivery,
+    });
 
     const id = crypto.randomUUID();
     await db.insert(fiados).values({
@@ -48,7 +93,7 @@ export async function registrarFiado(input: RegistrarFiadoInput) {
       turnoId: input.turnoId,
       clienteNombre: cliente,
       monto,
-      detalleJson: JSON.stringify(input.items),
+      detalleJson: detallePayload,
       estado: "PENDIENTE",
     });
 
@@ -106,10 +151,8 @@ export async function cobrarFiado(
     const montoEf = metodoPago === "EFECTIVO" ? row.monto : 0;
     const montoQr = metodoPago === "QR" ? row.monto : 0;
 
-    let items: ItemVentaInput[] = [];
-    try {
-      items = JSON.parse(row.detalleJson) as ItemVentaInput[];
-    } catch {}
+    const detalle = parseFiadoDetalle(row.detalleJson);
+    const subtotalSinDelivery = Math.max(0, +(row.monto - detalle.costoDelivery).toFixed(2));
 
     const snapshot = JSON.stringify({
       nroTicket,
@@ -120,12 +163,13 @@ export async function cobrarFiado(
       montoQr,
       efectivoRecibido: montoEf,
       vueltoEntregado: 0,
-      modalidad: "LOCAL",
+      modalidad: detalle.modalidad,
+      costoDelivery: detalle.costoDelivery,
       clienteNombre: `Cobro fiado: ${row.clienteNombre}`,
-      subtotalBase: row.monto,
+      subtotalBase: subtotalSinDelivery,
       totalExtras: 0,
       totalFinal: row.monto,
-      items,
+      items: detalle.items,
     });
 
     await client.batch(
@@ -151,7 +195,7 @@ export async function cobrarFiado(
             montoEf,
             montoQr,
             montoEf,
-            row.monto,
+            subtotalSinDelivery,
             row.monto,
             snapshot,
           ],

@@ -177,8 +177,16 @@ export function HeaderBolsillos({
                   <span>1 toque para retomar</span>
                 </div>
                 {parkedTickets.map((pk) => {
-                  const total = pk.lines.reduce((s, l) => s + getLineTotal(l), 0);
+                  const deliveryPk = pk.modalidad === "DELIVERY" ? pk.costoDelivery || 0 : 0;
+                  const total =
+                    pk.lines.reduce((s, l) => s + getLineTotal(l), 0) + deliveryPk;
                   const count = pk.lines.reduce((s, l) => s + l.cantidad, 0);
+                  const modLabel =
+                    pk.modalidad === "DELIVERY"
+                      ? "Delivery"
+                      : pk.modalidad === "PARA_LLEVAR"
+                      ? "Llevar"
+                      : "Local";
                   return (
                     <div
                       key={pk.id}
@@ -197,8 +205,7 @@ export function HeaderBolsillos({
                           <span className="truncate">{pk.label}</span>
                         </div>
                         <div className="text-[10px] font-mono text-slate-600 tabular-nums mt-0.5">
-                          {count} uds. · Bs. {total.toFixed(2)} ·{" "}
-                          {pk.modalidad === "PARA_LLEVAR" ? "Llevar" : "Local"}
+                          {count} uds. · Bs. {total.toFixed(2)} · {modLabel}
                         </div>
                       </button>
                       <button

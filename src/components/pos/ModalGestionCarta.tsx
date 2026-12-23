@@ -20,6 +20,7 @@ import {
   crearProductoCarta,
 } from "@/actions/catalogo-actions";
 import { Categoria, Producto, ToppingFijo } from "./types";
+import { isEspecialCategoria } from "@/utils/pos-constants";
 
 interface ModalGestionCartaProps {
   isOpen: boolean;
@@ -79,7 +80,10 @@ export function ModalGestionCarta({
 
   const catMap = useMemo(() => new Map(categorias.map((c) => [c.id, c])), [categorias]);
   const sinPrecioCount = useMemo(
-    () => productos.filter((p) => p.activo && p.precioBase <= 0).length,
+    () =>
+      productos.filter(
+        (p) => p.activo && !isEspecialCategoria(p.categoriaId) && p.precioBase <= 0
+      ).length,
     [productos]
   );
 
@@ -91,7 +95,7 @@ export function ModalGestionCarta({
           p.nombre.toLowerCase().includes(q) || p.codigoCorto.toLowerCase().includes(q);
         if (!match) return false;
       }
-      if (tab === "SIN_PRECIO") return p.precioBase <= 0;
+      if (tab === "SIN_PRECIO") return !isEspecialCategoria(p.categoriaId) && p.precioBase <= 0;
       if (tab === "EXTRAS") return false;
       if (tab !== "TODOS" && p.categoriaId !== tab) return false;
       return true;
@@ -478,12 +482,15 @@ export function ModalGestionCarta({
           ) : (
             productosFiltrados.map((prod) => {
               const cat = catMap.get(prod.categoriaId);
+              const esEspecial = isEspecialCategoria(prod.categoriaId);
               return (
                 <div
                   key={prod.id}
                   className={`bg-white border rounded-lg px-3 py-2 flex flex-wrap items-center justify-between gap-2 transition-colors ${
                     !prod.activo
                       ? "border-slate-200 opacity-60"
+                      : esEspecial
+                      ? "border-violet-300 bg-violet-50/30"
                       : prod.precioBase <= 0
                       ? "border-amber-300 bg-amber-50/30"
                       : "border-slate-300"
@@ -512,27 +519,33 @@ export function ModalGestionCarta({
                   </div>
 
                   <div className="flex items-center gap-1.5 shrink-0">
-                    <div className="flex items-center gap-1">
-                      <span className="text-[11px] font-mono text-slate-500">Bs.</span>
-                      <input
-                        type="number"
-                        min="0"
-                        step="0.5"
-                        value={prod.precioBase}
-                        onChange={(e) =>
-                          updateProdField(
-                            prod.id,
-                            "precioBase",
-                            parseFloat(e.target.value) || 0
-                          )
-                        }
-                        className={`w-20 h-8 px-2 rounded border text-right font-mono font-bold text-xs focus:outline-none tabular-nums ${
-                          prod.precioBase <= 0
-                            ? "bg-amber-50 border-amber-400 text-amber-900"
-                            : "bg-white border-slate-300 text-slate-900 focus:border-emerald-600"
-                        }`}
-                      />
-                    </div>
+                    {esEspecial ? (
+                      <span className="text-[10px] font-bold px-2 py-1 rounded bg-violet-100 text-violet-900 border border-violet-300">
+                        Precio del día
+                      </span>
+                    ) : (
+                      <div className="flex items-center gap-1">
+                        <span className="text-[11px] font-mono text-slate-500">Bs.</span>
+                        <input
+                          type="number"
+                          min="0"
+                          step="0.5"
+                          value={prod.precioBase}
+                          onChange={(e) =>
+                            updateProdField(
+                              prod.id,
+                              "precioBase",
+                              parseFloat(e.target.value) || 0
+                            )
+                          }
+                          className={`w-20 h-8 px-2 rounded border text-right font-mono font-bold text-xs focus:outline-none tabular-nums ${
+                            prod.precioBase <= 0
+                              ? "bg-amber-50 border-amber-400 text-amber-900"
+                              : "bg-white border-slate-300 text-slate-900 focus:border-emerald-600"
+                          }`}
+                        />
+                      </div>
+                    )}
 
                     <button
                       type="button"

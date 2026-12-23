@@ -5,6 +5,7 @@ import { ventas, productos, usuarios } from "@/db/schema";
 import { eq, sql, and, inArray } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { despacharTestigoAsync } from "@/services/testigo-webhook";
+import { ModalidadTicket, isEspecialCategoria } from "@/utils/pos-constants";
 
 export interface ItemVentaInput {
   productoId: string;
@@ -24,7 +25,8 @@ export interface RegistrarVentaPayload {
   montoQr: number;
   efectivoRecibido: number;
   vueltoEntregado: number;
-  modalidad?: "LOCAL" | "PARA_LLEVAR";
+  modalidad?: ModalidadTicket;
+  costoDelivery?: number;
   clienteNombre?: string;
   items: ItemVentaInput[];
 }
@@ -53,22 +55,34 @@ export async function registrarVentaFlash(payload: RegistrarVentaPayload) {
         return { success: false, error: `El producto ${it.nombre} no está activo en la carta.` };
       }
 
-      if (prodOriginal.precioBase <= 0) {
-        return {
-          success: false,
-          error: `Define primero el precio de "${prodOriginal.nombre}" en Carta / Precios.`,
-        };
-      }
+      const esEspecial = isEspecialCategoria(prodOriginal.categoriaId);
 
-      // Prohibido vender por debajo del precio base oficial
-      if (it.precioBase < prodOriginal.precioBase) {
-        return {
-          success: false,
-          error: `El precio base de ${it.nombre} no puede ser menor a Bs. ${prodOriginal.precioBase}.`,
-        };
-      }
+      if (esEspecial) {
+        if (!Number.isFinite(it.precioBase) || it.precioBase <= 0) {
+          return {
+            success: false,
+            error: `Ingresa un precio válido mayor a Bs. 0 para "${prodOriginal.nombre}".`,
+          };
+        }
+        subtotalBaseCalculado += +Number(it.precioBase).toFixed(2);
+      } else {
+        if (prodOriginal.precioBase <= 0) {
+          return {
+            success: false,
+            error: `Define primero el precio de "${prodOriginal.nombre}" en Carta / Precios.`,
+          };
+        }
 
-      subtotalBaseCalculado += prodOriginal.precioBase;
+        // Prohibido vender por debajo del precio base oficial
+        if (it.precioBase < prodOriginal.precioBase) {
+          return {
+            success: false,
+            error: `El precio base de ${it.nombre} no puede ser menor a Bs. ${prodOriginal.precioBase}.`,
+          };
+        }
+
+        subtotalBaseCalculado += prodOriginal.precioBase;
+      }
 
       // Validar que los extras sean únicamente valores positivos
       for (const ef of it.extrasFijos) {
@@ -86,7 +100,21 @@ export async function registrarVentaFlash(payload: RegistrarVentaPayload) {
       }
     }
 
-    const totalFinalCalculado = subtotalBaseCalculado + totalExtrasCalculado;
+    const modalidadFinal: ModalidadTicket = payload.modalidad || "LOCAL";
+    let costoDeliveryCalculado = 0;
+    if (modalidadFinal === "DELIVERY") {
+      const fee = Number(payload.costoDelivery ?? 0);
+      if (!Number.isFinite(fee) || fee < 0) {
+        return { success: false, error: "El costo de delivery no puede ser negativo." };
+      }
+      costoDeliveryCalculado = +fee.toFixed(2);
+    }
+
+    const totalFinalCalculado = +(
+      subtotalBaseCalculado +
+      totalExtrasCalculado +
+      costoDeliveryCalculado
+    ).toFixed(2);
 
     // 2. Obtener correlativo de ticket diario para el turno
     const conteo = await db
@@ -106,7 +134,8 @@ export async function registrarVentaFlash(payload: RegistrarVentaPayload) {
       montoQr: payload.montoQr,
       efectivoRecibido: payload.efectivoRecibido,
       vueltoEntregado: payload.vueltoEntregado,
-      modalidad: payload.modalidad || "LOCAL",
+      modalidad: modalidadFinal,
+      costoDelivery: costoDeliveryCalculado,
       clienteNombre: payload.clienteNombre?.trim() || undefined,
       subtotalBase: subtotalBaseCalculado,
       totalExtras: totalExtrasCalculado,

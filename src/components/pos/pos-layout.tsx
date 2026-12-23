@@ -18,6 +18,7 @@ import { registrarFiado } from "@/actions/fiado-actions";
 import {
   Categoria,
   EventoCinta,
+  ModalidadTicket,
   MovimientoCaja,
   ParkedTicket,
   Producto,
@@ -30,15 +31,18 @@ import {
   expandLinesToItems,
   getLineTotal,
 } from "./types";
+import { DELIVERY_DEFAULT_FEE, isEspecialCategoria } from "@/utils/pos-constants";
 import { playPosSound } from "@/utils/pos-sound";
 
 import { abrirTurno, cerrarTurnoCaja, reiniciarSistemaPrueba } from "@/actions/turno-actions";
 import { registrarVentaFlash, anularVenta } from "@/actions/venta-actions";
 import {
   registrarSalidaDinero,
+  editarMovimientoCaja,
   adjuntarComprobanteFoto,
   getCintaTestigoTurno,
   RegistrarSalidaInput,
+  EditarMovimientoInput,
 } from "@/actions/movimiento-actions";
 import { AlertTriangle, Lock } from "lucide-react";
 
@@ -67,7 +71,8 @@ export function PosLayout({ initialData }: PosLayoutProps) {
   const [ticketLines, setTicketLines] = useState<TicketLine[]>([]);
   const [selectedLineId, setSelectedLineId] = useState<string | null>(null);
   const [multiplier, setMultiplier] = useState<number>(1);
-  const [modalidad, setModalidad] = useState<"LOCAL" | "PARA_LLEVAR">("LOCAL");
+  const [modalidad, setModalidad] = useState<ModalidadTicket>("LOCAL");
+  const [costoDelivery, setCostoDelivery] = useState<number>(0);
   const [clienteNombre, setClienteNombre] = useState<string>("");
   const [isProcessingSale, setIsProcessingSale] = useState(false);
 
@@ -193,6 +198,15 @@ export function PosLayout({ initialData }: PosLayoutProps) {
     }
   }, [turno]);
 
+  const handleChangeModalidad = useCallback((next: ModalidadTicket) => {
+    setModalidad(next);
+    if (next === "DELIVERY") {
+      setCostoDelivery((prev) => (prev > 0 ? prev : DELIVERY_DEFAULT_FEE));
+    } else {
+      setCostoDelivery(0);
+    }
+  }, []);
+
   // Suspender pedido actual en espera (estilo Supermercado F6)
   const handleParkCurrentTicket = useCallback(() => {
     if (ticketLines.length === 0) return;
@@ -204,6 +218,7 @@ export function PosLayout({ initialData }: PosLayoutProps) {
       label,
       createdAt: new Date().toISOString(),
       modalidad,
+      costoDelivery: modalidad === "DELIVERY" ? costoDelivery : 0,
       clienteNombre,
       lines: ticketLines,
     };
@@ -211,10 +226,11 @@ export function PosLayout({ initialData }: PosLayoutProps) {
     setTicketLines([]);
     setSelectedLineId(null);
     setModalidad("LOCAL");
+    setCostoDelivery(0);
     setClienteNombre("");
     setMultiplier(1);
     playPosSound("park", soundEnabled);
-  }, [ticketLines, clienteNombre, modalidad, parkedTickets, persistParked, soundEnabled]);
+  }, [ticketLines, clienteNombre, modalidad, costoDelivery, parkedTickets, persistParked, soundEnabled]);
 
   const handleResumeParked = (parkedId: string) => {
     const target = parkedTickets.find((p) => p.id === parkedId);
@@ -230,6 +246,7 @@ export function PosLayout({ initialData }: PosLayoutProps) {
         label: currentLabel,
         createdAt: new Date().toISOString(),
         modalidad,
+        costoDelivery: modalidad === "DELIVERY" ? costoDelivery : 0,
         clienteNombre,
         lines: ticketLines,
       };
@@ -239,6 +256,9 @@ export function PosLayout({ initialData }: PosLayoutProps) {
     persistParked(remaining);
     setTicketLines(target.lines);
     setModalidad(target.modalidad);
+    setCostoDelivery(
+      target.modalidad === "DELIVERY" ? target.costoDelivery ?? DELIVERY_DEFAULT_FEE : 0
+    );
     setClienteNombre(target.clienteNombre);
     setSelectedLineId(target.lines[target.lines.length - 1]?.lineId || null);
     setShowPostSaleBanner(false);
@@ -300,6 +320,7 @@ export function PosLayout({ initialData }: PosLayoutProps) {
       const plainIdx = prev.findIndex(
         (l) =>
           l.productoId === prod.id &&
+          l.precioBase === prod.precioBase &&
           !l.nota &&
           l.extrasFijos.length === 0 &&
           l.extrasLibres.length === 0
@@ -445,6 +466,7 @@ export function PosLayout({ initialData }: PosLayoutProps) {
     setTicketLines([]);
     setSelectedLineId(null);
     setModalidad("LOCAL");
+    setCostoDelivery(0);
     setClienteNombre("");
     setMultiplier(1);
   };
@@ -469,6 +491,7 @@ export function PosLayout({ initialData }: PosLayoutProps) {
       efectivoRecibido: datosPago.efectivoRecibido,
       vueltoEntregado: datosPago.vueltoEntregado,
       modalidad,
+      costoDelivery: modalidad === "DELIVERY" ? costoDelivery : 0,
       clienteNombre: clienteNombre.trim() || undefined,
       items,
     });
@@ -496,6 +519,7 @@ export function PosLayout({ initialData }: PosLayoutProps) {
       setTicketLines([]);
       setSelectedLineId(null);
       setModalidad("LOCAL");
+      setCostoDelivery(0);
       setClienteNombre("");
       setMultiplier(1);
       return true;
@@ -538,6 +562,51 @@ export function PosLayout({ initialData }: PosLayoutProps) {
       return true;
     }
     return false;
+  };
+
+  const handleEditarMovimiento = async (
+    input: EditarMovimientoInput
+  ): Promise<{ success: boolean; error?: string }> => {
+    const res = await editarMovimientoCaja(input);
+    if (res.success && res.movimiento) {
+      const netEf = res.netEf ?? 0;
+      const netQr = res.netQr ?? 0;
+      setTurno((prev) => ({
+        ...prev,
+        saldoEfectivoEsperado: +(prev.saldoEfectivoEsperado + netEf).toFixed(2),
+        saldoQrAcumulado: +(prev.saldoQrAcumulado + netQr).toFixed(2),
+      }));
+
+      setPendientes((prev) => {
+        const exists = prev.some((p) => p.id === res.movimiento!.id);
+        if (res.movimiento!.estadoRendicion === "PENDIENTE_COMPROBANTE") {
+          const updatedItem: MovimientoCaja = {
+            id: res.movimiento!.id,
+            tipo: res.movimiento!.tipo,
+            bolsillo: res.movimiento!.bolsillo,
+            monto: res.movimiento!.monto,
+            motivo: res.movimiento!.motivo,
+            notaOpcional: res.movimiento!.notaOpcional,
+            estadoRendicion: res.movimiento!.estadoRendicion,
+            fechaHora: res.movimiento!.fechaHora,
+          };
+          return exists
+            ? prev.map((p) => (p.id === updatedItem.id ? updatedItem : p))
+            : [...prev, updatedItem];
+        }
+        return exists ? prev.filter((p) => p.id !== res.movimiento!.id) : prev;
+      });
+
+      if (turno) {
+        const cintaRes = await getCintaTestigoTurno(turno.id);
+        if (cintaRes.success && cintaRes.eventos) {
+          setEventosCinta(cintaRes.eventos);
+        }
+      }
+      playPosSound("scan", soundEnabled);
+      return { success: true };
+    }
+    return { success: false, error: res.error || "No se pudo editar el movimiento." };
   };
 
   const handleGuardarFoto = async (movimientoId: string, base64: string): Promise<boolean> => {
@@ -630,6 +699,8 @@ export function PosLayout({ initialData }: PosLayoutProps) {
       turnoId: turno.id,
       clienteNombre: nombre,
       items,
+      modalidad,
+      costoDelivery: modalidad === "DELIVERY" ? costoDelivery : 0,
     });
     if (res.success) {
       playPosSound("park", soundEnabled);
@@ -637,6 +708,7 @@ export function PosLayout({ initialData }: PosLayoutProps) {
       setTicketLines([]);
       setSelectedLineId(null);
       setModalidad("LOCAL");
+      setCostoDelivery(0);
       setClienteNombre("");
       setMultiplier(1);
       return true;
@@ -655,6 +727,7 @@ export function PosLayout({ initialData }: PosLayoutProps) {
       setTicketLines([]);
       setSelectedLineId(null);
       setModalidad("LOCAL");
+      setCostoDelivery(0);
       setClienteNombre("");
       setMultiplier(1);
       setUltimoTicket(null);
@@ -668,8 +741,12 @@ export function PosLayout({ initialData }: PosLayoutProps) {
   };
 
   const selectedLine = ticketLines.find((l) => l.lineId === selectedLineId) || null;
-  const ticketTotalActual = ticketLines.reduce((sum, l) => sum + getLineTotal(l), 0);
-  const sinPrecioCount = initialData.productos.filter((p) => p.precioBase <= 0).length;
+  const deliveryActivo = modalidad === "DELIVERY" ? Math.max(0, costoDelivery) : 0;
+  const ticketTotalActual =
+    ticketLines.reduce((sum, l) => sum + getLineTotal(l), 0) + deliveryActivo;
+  const sinPrecioCount = initialData.productos.filter(
+    (p) => !isEspecialCategoria(p.categoriaId) && p.precioBase <= 0
+  ).length;
   const cajeraNombre =
     initialData.usuarios.find((u) => u.id === turno?.cajeraId)?.nombre || "Caja";
 
@@ -774,9 +851,11 @@ export function PosLayout({ initialData }: PosLayoutProps) {
           lines={ticketLines}
           selectedLineId={selectedLineId}
           modalidad={modalidad}
+          costoDelivery={costoDelivery}
           clienteNombre={clienteNombre}
           disabled={turnoCerrado}
-          onChangeModalidad={setModalidad}
+          onChangeModalidad={handleChangeModalidad}
+          onChangeCostoDelivery={setCostoDelivery}
           onChangeClienteNombre={setClienteNombre}
           onSelectLine={(id) => setSelectedLineId(id)}
           onUpdateQty={handleUpdateQty}
@@ -830,7 +909,10 @@ export function PosLayout({ initialData }: PosLayoutProps) {
           isOpen={isCintaTestigoOpen}
           onClose={() => setIsCintaTestigoOpen(false)}
           eventos={eventosCinta}
+          turnoCerrado={turnoCerrado}
+          usuarios={initialData.usuarios}
           onSolicitarAnulacion={(ticket) => setTicketAAnular(ticket)}
+          onEditarMovimiento={handleEditarMovimiento}
         />
       )}
 

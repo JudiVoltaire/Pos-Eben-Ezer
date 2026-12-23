@@ -18,23 +18,28 @@ import {
   PauseCircle,
   Store,
   ShoppingBag,
+  Truck,
   HandCoins,
 } from "lucide-react";
 import {
+  ModalidadTicket,
   TicketLine,
   UltimoTicketResumen,
   getLineTotal,
   getLineUnitExtras,
   getLineUnitTotal,
 } from "./types";
+import { DELIVERY_DEFAULT_FEE } from "@/utils/pos-constants";
 
 interface TicketCobroPanelProps {
   lines: TicketLine[];
   selectedLineId: string | null;
-  modalidad: "LOCAL" | "PARA_LLEVAR";
+  modalidad: ModalidadTicket;
+  costoDelivery: number;
   clienteNombre: string;
   disabled?: boolean;
-  onChangeModalidad: (m: "LOCAL" | "PARA_LLEVAR") => void;
+  onChangeModalidad: (m: ModalidadTicket) => void;
+  onChangeCostoDelivery: (monto: number) => void;
   onChangeClienteNombre: (name: string) => void;
   onSelectLine: (lineId: string) => void;
   onUpdateQty: (lineId: string, delta: number) => void;
@@ -69,9 +74,11 @@ export function TicketCobroPanel({
   lines,
   selectedLineId,
   modalidad,
+  costoDelivery,
   clienteNombre,
   disabled = false,
   onChangeModalidad,
+  onChangeCostoDelivery,
   onChangeClienteNombre,
   onSelectLine,
   onUpdateQty,
@@ -101,7 +108,11 @@ export function TicketCobroPanel({
     (acc, l) => acc + getLineUnitExtras(l) * l.cantidad,
     0
   );
-  const totalFinal = subtotalBase + totalExtras;
+  const deliveryFee =
+    modalidad === "DELIVERY" && lines.length > 0
+      ? Math.max(0, +(Number(costoDelivery) || 0).toFixed(2))
+      : 0;
+  const totalFinal = +(subtotalBase + totalExtras + deliveryFee).toFixed(2);
 
   const qrMixtoVal =
     metodoPago === "MIXTO"
@@ -280,9 +291,9 @@ export function TicketCobroPanel({
         )}
       </div>
 
-      {/* 1B. BARRA BISTRÓ: LOCAL / LLEVAR + NOMBRE EN VASO */}
+      {/* 1B. BARRA BISTRÓ: LOCAL / LLEVAR / DELIVERY + NOMBRE EN VASO */}
       {lines.length > 0 && (
-        <div className="px-3.5 py-1.5 bg-slate-100/80 border-b border-slate-200 flex items-center gap-2 shrink-0">
+        <div className="px-3.5 py-1.5 bg-slate-100/80 border-b border-slate-200 flex flex-wrap items-center gap-1.5 shrink-0">
           <div className="flex items-center bg-white p-0.5 rounded-md border border-slate-300 shrink-0">
             <button
               type="button"
@@ -308,6 +319,18 @@ export function TicketCobroPanel({
               <ShoppingBag className="w-3 h-3" />
               <span>Llevar</span>
             </button>
+            <button
+              type="button"
+              onClick={() => onChangeModalidad("DELIVERY")}
+              className={`h-6 px-2 rounded text-[11px] font-semibold flex items-center gap-1 cursor-pointer transition-colors ${
+                modalidad === "DELIVERY"
+                  ? "bg-indigo-700 text-white"
+                  : "text-slate-600 hover:bg-slate-100"
+              }`}
+            >
+              <Truck className="w-3 h-3" />
+              <span>Delivery</span>
+            </button>
           </div>
 
           <input
@@ -316,7 +339,7 @@ export function TicketCobroPanel({
             onChange={(e) => onChangeClienteNombre(e.target.value)}
             placeholder="Cliente / Vaso (opcional)"
             maxLength={28}
-            className="flex-1 h-7 bg-white border border-slate-300 focus:border-sky-600 rounded-md px-2.5 text-[11px] text-slate-900 placeholder-slate-400 focus:outline-none min-w-0"
+            className="flex-1 h-7 bg-white border border-slate-300 focus:border-sky-600 rounded-md px-2.5 text-[11px] text-slate-900 placeholder-slate-400 focus:outline-none min-w-[115px]"
           />
         </div>
       )}
@@ -515,6 +538,38 @@ export function TicketCobroPanel({
             );
           })
         )}
+
+        {/* Línea automática de Delivery (base Bs. 3.00 editable) */}
+        {lines.length > 0 && modalidad === "DELIVERY" && (
+          <div className="py-2.5 px-3.5 bg-indigo-50/80 border-l-[3px] border-l-indigo-600 flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2 min-w-0">
+              <div className="w-7 h-7 rounded-md bg-indigo-100 border border-indigo-300 flex items-center justify-center shrink-0">
+                <Truck className="w-3.5 h-3.5 text-indigo-700" strokeWidth={2} />
+              </div>
+              <div className="min-w-0">
+                <div className="font-bold text-xs text-indigo-950">Delivery</div>
+                <div className="text-[10px] text-indigo-700 font-medium">
+                  Base Bs. {DELIVERY_DEFAULT_FEE.toFixed(2)} · Editable
+                </div>
+              </div>
+            </div>
+            <div className="flex items-center gap-1 shrink-0">
+              <span className="text-[11px] font-mono font-semibold text-indigo-700">Bs.</span>
+              <input
+                type="number"
+                min="0"
+                step="0.5"
+                aria-label="Costo de delivery en bolivianos"
+                value={costoDelivery}
+                onChange={(e) => {
+                  const val = parseFloat(e.target.value);
+                  onChangeCostoDelivery(isNaN(val) || val < 0 ? 0 : val);
+                }}
+                className="w-20 h-8 bg-white border border-indigo-300 focus:border-indigo-600 rounded-md px-2 text-right text-xs font-mono font-bold tabular-nums text-indigo-950 focus:outline-none"
+              />
+            </div>
+          </div>
+        )}
       </div>
 
       {/* 3. VISOR DIGITAL DE CAJA + CONSOLA DE COBRO */}
@@ -525,9 +580,11 @@ export function TicketCobroPanel({
             <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
               Total a Pagar
             </span>
-            {totalExtras > 0 ? (
+            {totalExtras > 0 || deliveryFee > 0 ? (
               <span className="text-[10px] font-mono text-slate-300 tabular-nums">
-                Base {subtotalBase.toFixed(2)} + Extras {totalExtras.toFixed(2)}
+                Base {subtotalBase.toFixed(2)}
+                {totalExtras > 0 ? ` + Extras ${totalExtras.toFixed(2)}` : ""}
+                {deliveryFee > 0 ? ` + Delivery ${deliveryFee.toFixed(2)}` : ""}
               </span>
             ) : (
               <span className="text-[10px] font-mono text-slate-400 tabular-nums">

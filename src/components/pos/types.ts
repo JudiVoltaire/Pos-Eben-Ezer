@@ -1,4 +1,7 @@
 import { ItemVentaInput } from "@/actions/venta-actions";
+import { ModalidadTicket } from "@/utils/pos-constants";
+
+export type { ModalidadTicket };
 
 export interface Producto {
   id: string;
@@ -81,7 +84,8 @@ export interface VentaRegistro {
 }
 
 export interface SnapshotTicket {
-  modalidad?: "LOCAL" | "PARA_LLEVAR";
+  modalidad?: ModalidadTicket;
+  costoDelivery?: number;
   clienteNombre?: string;
   items?: ItemVentaInput[];
 }
@@ -116,7 +120,8 @@ export interface ParkedTicket {
   id: string;
   label: string;
   createdAt: string;
-  modalidad: "LOCAL" | "PARA_LLEVAR";
+  modalidad: ModalidadTicket;
+  costoDelivery?: number;
   clienteNombre: string;
   lines: TicketLine[];
 }

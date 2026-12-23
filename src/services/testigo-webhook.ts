@@ -29,16 +29,30 @@ interface TestigoCierreZData {
   totalVentasRealizadas?: number;
 }
 
+interface TestigoEdicionMovData {
+  movimientoId: string;
+  anterior: { tipo: string; bolsillo: string; monto: number; motivo: string };
+  nuevo: { tipo: string; bolsillo: string; monto: number; motivo: string; notaOpcional?: string | null };
+  netEf: number;
+  netQr: number;
+}
+
 type TestigoPayload =
   | { tipo: "VENTA"; data: TestigoVentaData }
   | { tipo: "SALIDA"; data: TestigoSalidaData }
+  | { tipo: "EDICION_MOVIMIENTO"; data: TestigoEdicionMovData }
   | { tipo: "ANULACION"; data: TestigoAnulacionData }
   | { tipo: "CIERRE_Z"; data: TestigoCierreZData };
 
 // Servicio de Auditoría Externa Asíncrono (Telegram / Webhook)
 export async function despacharTestigoAsync(
   tipo: TestigoPayload["tipo"],
-  data: TestigoVentaData | TestigoSalidaData | TestigoAnulacionData | TestigoCierreZData
+  data:
+    | TestigoVentaData
+    | TestigoSalidaData
+    | TestigoEdicionMovData
+    | TestigoAnulacionData
+    | TestigoCierreZData
 ) {
   const token = process.env.TELEGRAM_BOT_TOKEN;
   const chatId = process.env.TELEGRAM_CHAT_ID;
@@ -65,6 +79,13 @@ export async function despacharTestigoAsync(
       `*Motivo:* ${d.motivo} (${d.tipo})\n` +
       `*Receptor:* ${d.receptorNombre || "Personal"} (Firmado con PIN)\n` +
       (d.notaOpcional ? `*Nota:* "${d.notaOpcional}"` : "");
+  } else if (tipo === "EDICION_MOVIMIENTO") {
+    const d = data as TestigoEdicionMovData;
+    mensaje =
+      `[MOVIMIENTO EDITADO] [${ahora}]\n` +
+      `*Antes:* ${d.anterior.tipo} · ${d.anterior.bolsillo} · Bs. ${d.anterior.monto.toFixed(2)} (${d.anterior.motivo})\n` +
+      `*Ahora:* ${d.nuevo.tipo} · ${d.nuevo.bolsillo} · Bs. ${d.nuevo.monto.toFixed(2)} (${d.nuevo.motivo})\n` +
+      `*Ajuste neto:* EF ${d.netEf >= 0 ? "+" : ""}Bs. ${d.netEf.toFixed(2)} | QR ${d.netQr >= 0 ? "+" : ""}Bs. ${d.netQr.toFixed(2)}`;
   } else if (tipo === "ANULACION") {
     const d = data as TestigoAnulacionData;
     mensaje =

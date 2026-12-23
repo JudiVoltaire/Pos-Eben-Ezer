@@ -134,6 +134,7 @@ export async function cerrarTurnoCaja(turnoId: string, efectivoContadoCiego: num
 
     let totalPlatosBase = 0;
     let totalExtras = 0;
+    let totalDelivery = 0;
     let totalVentasEfectivo = 0;
     let totalVentasQr = 0;
     const conteo: Record<string, { nombre: string; cantidad: number; total: number }> = {};
@@ -146,6 +147,9 @@ export async function cerrarTurnoCaja(turnoId: string, efectivoContadoCiego: num
 
       try {
         const snap = JSON.parse(v.snapshotTicketJson);
+        if (snap.costoDelivery && Number(snap.costoDelivery) > 0) {
+          totalDelivery += Number(snap.costoDelivery);
+        }
         for (const it of snap.items || []) {
           if (!conteo[it.nombre]) {
             conteo[it.nombre] = { nombre: it.nombre, cantidad: 0, total: 0 };
@@ -216,6 +220,7 @@ export async function cerrarTurnoCaja(turnoId: string, efectivoContadoCiego: num
       saldoFondoInsumos: +(totalIngresosInsumos - totalMercado).toFixed(2),
       totalPlatosBase,
       totalExtras,
+      totalDelivery: +totalDelivery.toFixed(2),
       totalRecaudadoGeneral: allVentas.reduce((sum, v) => sum + v.totalFinal, 0),
       top5Productos: top5,
       movimientos: allMovimientos,
